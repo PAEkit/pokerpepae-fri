@@ -625,22 +625,41 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
     assert.strictEqual(b.autoFold, false);
   }
   console.log('✓ auto fold persists 30 hands');
-  // Auto Fold หมอบทุกครั้ง แม้เช็คได้ฟรี (เป็น BB แล้วคนอื่นแค่คอล ก็ต้องหมอบ ไม่ใช่เช็ค)
+  // Auto Fold: จั่วไพ่สลับที่นั่งอัตโนมัติ (ทั้งตอนเปิดไว้ก่อน และตอนเปิดระหว่างรอจั่ว)
+  {
+    const T2 = { shuffleEvery: 2, shufRevealDelay: 1e9, shufPickTimeout: 1e9, nextHandDelay: 1e9, runoutDelay: 0, runoutFirstDelay: 0, resumeDelay: 0, preDelay: 0 };
+    const r = new Room('AFS', { startChips: 1000, sb: 5, bb: 10, turnTime: 0 }, T2);
+    const ps = ['A', 'B', 'C', 'D'].map((n) => r.addPlayer(n));
+    r.start(ps[0]); r.setAutoFold(ps[1], true);
+    const fold = () => { for (let g = 0; r.phase === 'hand' && g < 40; g++) { const cur = r.players[r.toActIdx]; if (!cur) break; const o = r.optionsFor(cur); r.act(cur, { type: o.canCheck ? 'check' : 'call' }); } };
+    fold(); r.startHand(); fold(); r.startHand();
+    assert.strictEqual(r.phase, 'shuffle');
+    assert(ps[1].id in r.shuf.picks, 'Auto Fold จั่วไพ่ให้อัตโนมัติทันที');
+    assert(!(ps[2].id in r.shuf.picks), 'คนที่ไม่ได้เปิดยังต้องจั่วเอง');
+    r.setAutoFold(ps[2], true);
+    assert(ps[2].id in r.shuf.picks, 'เปิด Auto Fold ระหว่างรอจั่ว ก็จั่วให้ทันที');
+    r.pickShuffle(ps[0], [0, 1, 2, 3].find((i) => !Object.values(r.shuf.picks).includes(i)));
+    r.setAutoFold(ps[3], true); // คนสุดท้ายเปิด → ครบทุกคน เปิดผลทันที
+    assert(r.shuf && r.shuf.revealed, 'จั่วครบแล้วเปิดผล');
+  }
+  console.log('✓ auto fold auto-picks shuffle card');
+  // Auto Fold: เช็คถ้าเช็คได้ฟรี, หมอบถ้าต้องจ่าย (ไม่เคยคอล/เรสเอง)
   {
     const r = new Room('AF2', { startChips: 1000, sb: 5, bb: 10, turnTime: 0 }, { shuffleEvery: 0, nextHandDelay: 1e9, runoutDelay: 0, runoutFirstDelay: 0, resumeDelay: 0, preDelay: 0 });
     const ps = ['A', 'B', 'C'].map((n) => r.addPlayer(n)); const b = ps[1];
     r.start(ps[0]); r.setAutoFold(b, true);
-    let freeFold = 0, selfActs = 0;
+    let freeChecks = 0, folds = 0, calls = 0;
     for (let h = 0; h < 12; h++) {
       const bb = r.players[r.bbIdx];
       for (let g = 0; r.phase === 'hand' && g < 40; g++) { const cur = r.players[r.toActIdx]; if (!cur) break; assert.notStrictEqual(cur, b); const o = r.optionsFor(cur); r.act(cur, { type: o.canCheck ? 'check' : 'call' }); }
-      if (bb === b && b.folded) freeFold++;
-      if (b.lastAction === 'เช็ค' || b.lastAction === 'คอล') selfActs++;
+      if (bb === b && !b.folded) freeChecks++;
+      if (b.folded) folds++;
+      if (b.lastAction === 'คอล' || b.lastAction === 'เรส') calls++;
       r.startHand();
     }
-    assert(freeFold > 0, 'ต้องเคยเป็น BB แล้วหมอบ'); assert.strictEqual(selfActs, 0, 'ต้องไม่เช็ค/คอลเอง');
+    assert(freeChecks > 0, 'เป็น BB เช็คฟรีต้องเช็ค ไม่โฟลด์'); assert(folds > 0, 'ต้องจ่ายเพิ่มต้องโฟลด์'); assert.strictEqual(calls, 0, 'ต้องไม่คอล/เรสเอง');
   }
-  console.log('✓ auto fold always folds');
+  console.log('✓ auto fold checks if free else folds');
   // เหลือ 2 คน ไม่สับที่นั่ง (ทุกโหมด)
   {
     const r = new Room('H2', { startChips: 1000, sb: 5, bb: 10, turnTime: 0 }, { shuffleEvery: 1, shufRevealDelay: 0, nextHandDelay: 1e9, runoutDelay: 0, runoutFirstDelay: 0, resumeDelay: 0 });
