@@ -272,6 +272,10 @@ label.chk input{width:20px;height:20px;accent-color:var(--gold)}
 .rrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rrow .nm small{display:block;color:var(--mute);font-size:11px}
 .rrow .pz{font-weight:700;color:var(--gold);white-space:nowrap}
+/* สีเงินรางวัลตามอันดับ: 1 ทอง · 2 เงิน · 3 ทองแดง และ Bounty สีน้ำเงิน */
+.rrow .pz.p2{color:#c9d1db}
+.rrow .pz.p3{color:#d98a4a}
+.rrow .pz .bty{color:#5aa9ff!important}
 .hrec{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;cursor:pointer}
 .hrec b{color:var(--gold)}
 .hrec small{display:block;color:var(--mute);font-size:12px}
@@ -1962,7 +1966,7 @@ function resultHTML(r, meName) {
   const tot = (x) => (x.prize || 0) + (x.bounty || 0);
   const netOf = (x) => tot(x) - x.buyIns * r.buyInAmount;
   const netTxt = (n) => `<small class="net ${n >= 0 ? 'up' : 'dn'}">${n > 0 ? '+' : ''}${fmt(n)}฿</small>`;
-  const rows = r.rows.map((x) => `<div class="rrow"><span class="pl">${MEDAL[x.place] || x.place}${x.tied ? '<small style="display:block;font-size:10px">ร่วม</small>' : ''}</span><span class="nm">${esc(x.name)}${meName && x.name === meName ? ' (คุณ)' : ''}<small>บายอิน ${x.buyIns} ครั้ง (${fmt(x.buyIns * r.buyInAmount)}฿)${x.kills ? ' · 💀×' + x.kills : ''}</small></span><span class="pz">${x.prize ? 'เงินรางวัล ' + fmt(x.prize) + '฿' : ''}${x.bounty ? '<small style="color:var(--gold)">🎯 Bounty ' + fmt(x.bounty) + '฿</small>' : ''}</span><span class="pnet">${netTxt(netOf(x))}</span></span></div>`).join('');
+  const rows = r.rows.map((x) => `<div class="rrow"><span class="pl">${MEDAL[x.place] || x.place}${x.tied ? '<small style="display:block;font-size:10px">ร่วม</small>' : ''}</span><span class="nm">${esc(x.name)}${meName && x.name === meName ? ' (คุณ)' : ''}<small>บายอิน ${x.buyIns} ครั้ง (${fmt(x.buyIns * r.buyInAmount)}฿)${x.kills ? ' · 💀×' + x.kills : ''}</small></span><span class="pz${x.place === 2 ? ' p2' : x.place === 3 ? ' p3' : ''}">${x.prize ? 'เงินรางวัล ' + fmt(x.prize) + '฿' : ''}${x.bounty ? '<small class="bty">🎯 Bounty ' + fmt(x.bounty) + '฿</small>' : ''}</span><span class="pnet">${netTxt(netOf(x))}</span></span></div>`).join('');
   const mine = r.rows.find((x) => meName && x.name === meName);
   const mineBox = mine ? `<div class="netbox ${netOf(mine) >= 0 ? 'up' : 'dn'}"><span>ส่วนต่างของคุณ<small>เงินรางวัล ${fmt(tot(mine))}฿ − บายอิน ${fmt(mine.buyIns * r.buyInAmount)}฿</small></span><b>${netOf(mine) > 0 ? '+' : ''}${fmt(netOf(mine))}฿</b></div>` : '';
   const sum = r.rows.reduce((a, x) => a + tot(x), 0);
