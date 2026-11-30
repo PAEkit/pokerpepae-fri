@@ -245,8 +245,8 @@ label.chk input{width:20px;height:20px;accent-color:var(--gold)}
 .mini.dealin{animation:dealin .01s both}
 @keyframes dealin{from{opacity:0}to{opacity:1}}
 .cdn{display:inline-block;min-width:1.4em;text-align:center;color:#1b1200;background:linear-gradient(#ffe38a,#f0b429);border-radius:8px;padding:0 6px;font-weight:700;box-shadow:0 0 10px rgba(255,200,60,.65)}
-.cdn.tick{animation:tick .45s ease-out}
-@keyframes tick{0%{transform:scale(1.5)}100%{transform:scale(1)}}
+.cdn.tick{animation:tick .3s ease-out}
+@keyframes tick{0%{transform:scale(1.12)}100%{transform:scale(1)}}
 .cdbig{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:#fff}
 .cdbig .cdn{font-size:26px;border-radius:12px;padding:0 12px;line-height:1.3}
 .deckfx{position:relative;width:26px;height:34px}
@@ -1198,6 +1198,7 @@ function render() {
   if (state.phase === 'lobby') { renderLobby(); show('lobby'); } else { renderGame(); show('game'); }
   if (state.phase !== 'lobby' && state.tourney && !rulesShown.has(state.code)) { rulesShown.add(state.code); showRules(state); } // เข้าร่วมกลางเกม (ไม่ผ่านล็อบบี้)
   if ($('#drawer').classList.contains('on')) renderDrawer();
+  updateCountdown(true);
 }
 
 // openExternalBrowser=1 ทำให้ LINE เด้งไปเปิดใน Safari/เบราว์เซอร์หลักของเครื่องเอง
@@ -1296,14 +1297,14 @@ function renderGame() {
   $('#gBlinds').textContent = `BLINDS ${fmt(s.settings.sb)}/${fmt(s.settings.bb)}`;
   $('#tablewrap').classList.toggle('tour', !!s.tourney);
   // FINAL TABLE: เมื่อบายอินเพิ่มไม่ได้อีกแล้ว (เหลือ 3 คนสุดท้าย) — ลายน้ำ + โต๊ะสีแดง
-  const finalTable = !!(s.tourney && s.tourney.started && !s.tourney.over && !s.tourney.rebuyOpen);
+  const finalTable = !!(s.tourney && s.tourney.started && (s.tourney.over || !s.tourney.rebuyOpen));
   $('#tablewrap').classList.toggle('final', finalTable);
-  if (finalTable && !finalShown.has(s.code)) { finalShown.add(s.code); setTimeout(() => blindNotice('🔥 FINAL TABLE !!!', true, 'fin'), 700); }
+  if (finalTable && !s.tourney.over && !finalShown.has(s.code)) { finalShown.add(s.code); setTimeout(() => blindNotice('🔥 FINAL TABLE !!!', true, 'fin'), 700); }
   if (s.tourney) $('#tmark').textContent = 'TOURNAMENT #' + s.tourney.no;
   if ($('#tstModal').classList.contains('on')) renderTourStatus();
   $('#roomCnt').textContent = s.players.filter((q) => !q.left).length + (s.specList || []).length;
   const holdKey = s.code + ':' + s.handNo;
-  const potShown = s.phase === 'showdown' && !(fxHold.key === holdKey && Date.now() < fxHold.until) ? 0 : s.pot;
+  const potShown = (s.phase === 'over' || s.phase === 'showdown') && !(fxHold.key === holdKey && Date.now() < fxHold.until) ? 0 : s.pot;
   $('#gPot').textContent = fmt(potShown);
   $('#potchips').innerHTML = chipPileHTML(potShown, { size: 15, R: 14, max: 16, salt: 1, min: Math.min(14, Math.max(3, Math.ceil(potShown / Math.max(1, s.settings.bb)))) });
   $('#btnMenu').classList.toggle('has', unread);
@@ -1353,14 +1354,14 @@ function renderGame() {
   } else if (s.phase === 'shuffle') {
     banner = '';
   } else if (s.phase === 'over') {
-    banner = '<div><span class="w">🏁 จบทัวร์นาเมนต์แล้ว</span></div>';
+    banner = (res ? res.winners.map((w) => `<div class="wl"><span class="wn">🏆 ${esc(nameOf(w.id))}</span> <span class="wd">+${fmt(w.won)}${w.handName ? ' · ' + esc(w.handName) : ''}</span></div>`).join('') : '') + '<div><span class="w">🏁 จบทัวร์นาเมนต์แล้ว</span></div>';
   } else if (s.phase === 'waiting') {
     banner = s.nextHandAt ? '<div class="cdbig"><span class="deckfx"><i></i><i></i><i></i></span>ตาใหม่เริ่มใน <b class="cdn">–</b> วินาที</div>' : s.soleId ? `<div><span class="w">🏆 ${esc(nameOf(s.soleId))}</span> ครองชิปทั้งโต๊ะ</div><div style="opacity:.8;font-size:13px">รอผู้เล่นบายอิน</div>` : '<div style="opacity:.8">รอผู้เล่นบายอิน</div>';
   } else if (s.phase === 'hand') {
     banner = s.runout ? 'ลุ้นไพ่… 🤞' : { preflop: 'พรีฟลอป', flop: 'ฟลอป', turn: 'เทิร์น', river: 'ริเวอร์' }[s.street];
     banner = `<span style="opacity:.75">${banner}</span>`;
   }
-  $('#gBanner').innerHTML = banner;
+  { const bn = $('#gBanner'); if (bn._h !== banner) { bn._h = banner; bn.innerHTML = banner; } }
 
   // ที่นั่ง
   const dense = n >= 7;
@@ -1397,7 +1398,7 @@ function renderGame() {
       ${b}<div class="mini${!pdSeat && showCards && p.hole[0] != null ? ' rev' : ''}${p.shown && p.hole[0] != null ? ' shown' : ''}${fxPlan.deal || pdFresh ? ' dealin' : ''}"${fxPlan.deal || pdFresh ? ` style="animation-delay:${((n + i) * 0.11 + 0.35).toFixed(2)}s"` : ''}>${pdSeat ? cardEl(null) + cardEl(null) : mini}${showCards && p.eqPct != null && s.runout && s.phase === 'hand' ? `<span class="eqp${p.eqPct >= 50 ? ' hi' : ''}">${p.eqPct}%</span>` : ''}</div>
       <div class="plate">${winIds.has(p.id) ? CROWN : ''}<div class="nm">${esc(p.name)}</div><div class="ch">${fmt(p.chips)}</div><div class="tm"><i></i></div>${vb}</div>
       ${badges}${off}</div>`;
-    if (s.phase !== 'showdown' && (p.bet > 0 || (p.allIn && p.inHand && !p.folded))) {
+    if (s.phase !== 'showdown' && s.phase !== 'over' && (p.bet > 0 || (p.allIn && p.inHand && !p.folded))) {
       const k = dense ? 0.3 : 0.21;
       const bx = x + (50 - x) * k, by = y + (46 - y) * k;
       seats += `<div class="bet${fxPlan.newBets.has(p.id) ? ' nb' : ''}" data-bpid="${p.id}" data-lx="${bx.toFixed(1)}" data-ly="${by.toFixed(1)}" style="left:${bx.toFixed(1)}%;top:${by.toFixed(1)}%"><div class="br">${p.bet > 0 ? chipPileHTML(p.bet, { size: 13, R: 6, max: 6, salt: i + 2 }) + '<span>' + fmt(p.bet) + '</span>' : ''}</div>${p.allIn ? '<span class="aitag">ALL-IN</span>' : ''}</div>`;
@@ -1619,11 +1620,18 @@ setInterval(() => {
     const left = Math.max(0, Math.ceil(((state.shuffle.revealed ? state.shuffle.until : state.shuffle.deadline) - now) / 1000));
     document.querySelectorAll('.cdn[data-sh]').forEach((e) => { if (e.textContent !== String(left)) e.textContent = left; });
   }
-  if (state.nextHandAt) {
-    const left = Math.max(0, Math.ceil((state.nextHandAt - now) / 1000));
-    document.querySelectorAll('.cdn').forEach((e) => { if (e.textContent !== String(left)) { e.textContent = left; e.classList.remove('tick'); void e.offsetWidth; e.classList.add('tick'); } });
-  }
+  updateCountdown();
 }, 200);
+function updateCountdown(quiet) {
+  if (!state || !state.nextHandAt) return;
+  const left = Math.max(0, Math.ceil((state.nextHandAt - (Date.now() + clockOffset)) / 1000));
+  document.querySelectorAll('.cdn:not([data-sh])').forEach((e) => {
+    if (e.textContent === String(left)) return;
+    const first = e.textContent === '–';
+    e.textContent = left;
+    if (!quiet && !first) { e.classList.remove('tick'); void e.offsetWidth; e.classList.add('tick'); }
+  });
+}
 
 
 // ---------- ไอคอนไมค์ (SVG) ----------
