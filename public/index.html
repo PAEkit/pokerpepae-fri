@@ -341,6 +341,9 @@ label.chk input{width:20px;height:20px;accent-color:var(--gold)}
 .tablewrap.tour .felt{background:radial-gradient(ellipse at 50% 38%,#2d8fdc,#0f4c8a 75%);box-shadow:0 0 0 7px var(--rail),0 0 0 9px #70462a,0 10px 30px rgba(0,0,0,.5),inset 0 0 50px rgba(0,20,60,.55)}
 .tmark{position:absolute;left:0;right:0;top:27%;text-align:center;color:rgba(255,255,255,.16);font-weight:700;font-size:15px;letter-spacing:2px;pointer-events:none;z-index:1;display:none}
 .tablewrap.tour .tmark{display:block}
+.fmark{position:absolute;left:77.5%;top:54.8%;transform:translate(-50%,-50%) rotate(-24.9deg);white-space:nowrap;text-align:center;color:rgba(255,255,255,.3);font-weight:800;font-size:14px;letter-spacing:3px;pointer-events:none;z-index:1;display:none}
+.tablewrap.final .fmark{display:block}
+.tablewrap.final .felt{background:radial-gradient(ellipse at 50% 38%,#e0453f,#8f1c1c 75%);box-shadow:0 0 0 7px var(--rail),0 0 0 9px #70462a,0 10px 30px rgba(0,0,0,.5),inset 0 0 50px rgba(60,0,0,.55)}
 #btnTour{left:6px;right:auto;bottom:44px;width:34px;height:32px;border-radius:11px;font-size:17px;display:none}
 .tablewrap.tour #btnTour{display:inline-flex}
 .rules h3{font-size:24px;text-align:center;margin:0 0 12px;color:var(--gold)}
@@ -399,6 +402,7 @@ label.chk input{width:20px;height:20px;accent-color:var(--gold)}
 #btnSnd{top:2px;right:6px;bottom:auto;width:32px;height:30px;font-size:16px;border-radius:10px}
 .blindbn{position:absolute;left:50%;top:30%;transform:translateX(-50%) scale(.85);z-index:42;background:linear-gradient(#ffd97a,#f0a91f);color:#2a1b00;border-radius:16px;padding:8px 16px;font-weight:700;font-size:17px;white-space:nowrap;opacity:0;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.5);transition:opacity .25s,transform .25s}
 .blindbn.on{opacity:1;transform:translateX(-50%) scale(1)}
+.blindbn.strong.fin{background:linear-gradient(#3a0808,#8f1c1c);color:#ffe27a;border:2px solid #ffd24a;font-size:21px;letter-spacing:1.5px;text-shadow:0 2px 4px rgba(0,0,0,.6);box-shadow:0 0 22px rgba(255,60,40,.85)}
 .blindbn.strong{background:linear-gradient(#ff9a4d,#e0481f);color:#fff;font-size:19px;box-shadow:0 0 18px rgba(255,120,50,.8)}
 
 /* ---------- รอบแก้ไข 4 ---------- */
@@ -648,6 +652,7 @@ html,body,*{touch-action:manipulation}
       <div class="felt"></div>
       <div class="chairs" id="chairs"></div>
       <div class="tmark" id="tmark"></div>
+      <div class="fmark" id="fmark">FINAL TABLE</div>
       <div class="blindbn" id="blindBn"></div>
       <div class="center">
         <div class="potrow"><span id="potchips"></span><div class="potline">พ็อต <b id="gPot">0</b></div></div>
@@ -960,10 +965,11 @@ document.addEventListener('visibilitychange', () => {
 });
 
 let blindWarnKey = '', blindT = 0;
-function blindNotice(text, strong) {
+const finalShown = new Set();
+function blindNotice(text, strong, cls) {
   const el = $('#blindBn'); if (!el) return;
-  el.textContent = text; el.className = 'blindbn on' + (strong ? ' strong' : '');
-  clearTimeout(blindT); blindT = setTimeout(() => { el.className = 'blindbn'; }, strong ? 5000 : 4000);
+  el.textContent = text; el.className = 'blindbn on' + (strong ? ' strong' : '') + (cls ? ' ' + cls : '');
+  clearTimeout(blindT); blindT = setTimeout(() => { el.className = 'blindbn'; }, cls === 'fin' ? 6500 : strong ? 5000 : 4000);
   if (strong) { sfx('allin'); if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } else sfx('raise');
 }
 function onState(s) {
@@ -1289,6 +1295,10 @@ function renderGame() {
   $('#gMid').textContent = `ตาที่ ${s.handNo}`;
   $('#gBlinds').textContent = `BLINDS ${fmt(s.settings.sb)}/${fmt(s.settings.bb)}`;
   $('#tablewrap').classList.toggle('tour', !!s.tourney);
+  // FINAL TABLE: เมื่อบายอินเพิ่มไม่ได้อีกแล้ว (เหลือ 3 คนสุดท้าย) — ลายน้ำ + โต๊ะสีแดง
+  const finalTable = !!(s.tourney && s.tourney.started && !s.tourney.over && !s.tourney.rebuyOpen);
+  $('#tablewrap').classList.toggle('final', finalTable);
+  if (finalTable && !finalShown.has(s.code)) { finalShown.add(s.code); setTimeout(() => blindNotice('🔥 FINAL TABLE !!!', true, 'fin'), 700); }
   if (s.tourney) $('#tmark').textContent = 'TOURNAMENT #' + s.tourney.no;
   if ($('#tstModal').classList.contains('on')) renderTourStatus();
   $('#roomCnt').textContent = s.players.filter((q) => !q.left).length + (s.specList || []).length;
