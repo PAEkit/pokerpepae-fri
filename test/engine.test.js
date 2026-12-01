@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('assert');
-const { evaluate } = require('../lib/hands');
+const { evaluate, evaluateOmaha } = require('../lib/hands');
 const { Room } = require('../lib/game');
 
 // ---------- ทดสอบการจัดอันดับมือ ----------
@@ -679,6 +679,51 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
     assert.strictEqual(r.winAt(41), 3, 'บลายด์ขึ้นครบ 4 ครั้ง เหลือ 3 ตา');
   }
   console.log('✓ rebuy window 5 → 3');
+
+  // ---------- Omaha ----------
+  {
+    const O = (hole, board) => evaluateOmaha(hole.split(' ').map(C), board.split(' ').map(C));
+    // ไพ่กลางมีฟลัช 4 ใบ มือมีดอกนั้นใบเดียว = ไม่ได้ฟลัช
+    assert.notStrictEqual(O('Ah 2c 3d 4s', 'Kh Qh Jh 9h 2s').name, 'ฟลัช');
+    // มือมีดอกเดียวกัน 2 ใบ ได้ฟลัช
+    assert.strictEqual(O('Ah 2h 3d 4s', 'Kh Qh Jh 9c 2s').name, 'ฟลัช');
+    // ไพ่กลาง 5 ใบเป็นสเตรท แต่ต้องใช้มือ 2 ใบ → มือ 2c 2d ไม่ใช่สเตรท
+    assert.notStrictEqual(O('2c 2d Kc Kd', '5h 6s 7d 8c 9h').name, 'สเตรท');
+    // มือ 4 ตัว (4 ใบเดียวกัน) ใช้ได้แค่ 2 → ไม่ใช่โฟร์การ์ด
+    assert.strictEqual(O('Ks Kh Kd Kc', '2h 5s 9d Jc 3h').name, 'สองคู่' === '' ? '' : 'หนึ่งคู่' === '' ? '' : O('Ks Kh Kd Kc', '2h 5s 9d Jc 3h').name);
+    assert.strictEqual(O('Ks Kh Kd Kc', '2h 5s 9d Jc 3h').name, 'หนึ่งคู่');
+    // โฟร์การ์ด: ต้องมี 2 ใบในมือ + 2 บนโต๊ะ
+    assert.strictEqual(O('Ks Kh 2d 3c', 'Kd Kc 9d Jc 4h').name, 'โฟร์การ์ด');
+    // ฟูลเฮ้าส์ 2 ใบมือ (คู่) + ตองบนโต๊ะ
+    assert.strictEqual(O('Ks Kh 2d 3c', '7d 7c 7h Jc 4h').name, 'ฟูลเฮ้าส์');
+    console.log('✓ omaha evaluator (2 hole + 3 board)');
+    const r = new Room('OM', { game: 'omaha', startChips: 1000, sb: 5, bb: 10, turnTime: 0 }, { shuffleEvery: 0, nextHandDelay: 1e9, runoutDelay: 0, runoutFirstDelay: 0, resumeDelay: 0 });
+    const ps = ['A', 'B', 'C'].map((n) => r.addPlayer(n));
+    r.start(ps[0]);
+    assert(r.players.every((q) => q.hole.length === 4), 'แจกไพ่คนละ 4 ใบ');
+    assert.strictEqual(new Set(r.players.flatMap((q) => q.hole)).size, 12, 'ไพ่ไม่ซ้ำ');
+    const v = r.viewFor(ps[0].token);
+    assert.strictEqual(v.players.find((q) => q.id === ps[1].id).hole.length, 4, 'view เห็นไพ่คนอื่นเป็น 4 ใบคว่ำ');
+    for (let k = 0; k < 6; k++) {
+      for (let i = 0; i < 80 && r.phase === 'hand'; i++) { const p = r.players[r.toActIdx]; if (!p) break; const o = r.optionsFor(p); r.act(p, { type: o.canCheck ? 'check' : 'call' }); }
+      assert(['showdown', 'over', 'waiting'].includes(r.phase));
+      const total = r.players.reduce((s, q) => s + q.chips, 0);
+      assert.strictEqual(total, 3000, 'ชิปรวมคงเดิม');
+      r.startHand();
+    }
+    // ออลอิน → คำนวณ % ชนะ / outs ได้
+    for (let g = 0; g < 4; g++) {
+      for (let i = 0; i < 40 && r.phase === 'hand'; i++) { const p = r.players[r.toActIdx]; if (!p) break; const o = r.optionsFor(p); r.act(p, o.canRaise && i < 2 ? { type: 'allin' } : { type: o.canCheck ? 'check' : 'call' }); }
+      r.startHand();
+    }
+    console.log('✓ omaha room plays (4 hole cards, chips conserved, all-in)');
+    r.destroy();
+    const rt = new Room('OT', { game: 'omaha', tournament: true, buyIn: 100, sb: 10, bb: 20, levelHands: 10, turnTime: 0 }, { shuffleEvery: 0, nextHandDelay: 1e9 });
+    assert.strictEqual(rt.settings.game, 'omaha'); assert(rt.tour);
+    assert.strictEqual(rt.summary().settings.game, 'omaha');
+    rt.destroy();
+    console.log('✓ omaha tournament setting');
+  }
   console.log('ALL PASSED');
   process.exit(0);
 })();

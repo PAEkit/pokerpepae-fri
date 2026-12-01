@@ -284,6 +284,14 @@ label.chk input{width:20px;height:20px;accent-color:var(--gold)}
 .toast.on{opacity:1}
 
 /* ---------- รอบแก้ไข: เลย์เอาต์ / เหรียญ / สติกเกอร์ ---------- */
+.crow{display:flex;align-items:center;gap:6px}
+.top .rkbtn{width:30px;height:28px;font-size:15px;border-radius:9px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.tbadge.omb{background:#7a3fd1;color:#fff}
+.rank .rr{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:5px 0;border-radius:10px;background:rgba(255,255,255,.05)}
+.rank .rr .no{flex:none;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#1b1200;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+.rank .rr .nm{flex:1;min-width:0;font-size:13px;line-height:1.25;color:#fff}.rank .rr .nm small{display:block;color:var(--mute);font-size:11px}
+.rank .rr .hcs{flex:none;gap:2px;flex-wrap:nowrap}
+.rank .rule{background:rgba(122,63,209,.22);border:1px solid rgba(160,110,240,.5);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.45;color:#fff}
 .top .codecol{display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:none}
 .wm{font-size:9px;font-weight:600;color:rgba(244,201,93,.6);letter-spacing:.3px;line-height:1;padding-left:3px;white-space:nowrap}
 .banner .wl{line-height:1.1;margin-bottom:2px}
@@ -421,6 +429,15 @@ html,body,*{touch-action:manipulation}
 .stkpop .stk img.cust{height:50px;max-width:62px}
 
 .chatl .m .stk img.cust{height:48px;max-width:70px}
+/* Omaha: ไพ่ในมือ 4 ใบ */
+.omaha .seat .mini{--cw:17px;height:16px;gap:1px}
+.omaha .seat .mini.rev{--cw:22px;height:31px}
+.omaha .seat .mini.rev.shown{--cw:26px;height:37px}
+.omaha .seat .mini .card:nth-child(2){transform:rotate(-2deg)}
+.omaha .seat .mini .card:nth-child(3){transform:rotate(2deg)}
+.mine.om{--cw:34px}
+.mine.om .hc{gap:4px}
+.mine.om .mi{left:calc(50% + 80px)}
 /* รอบแก้ไข 5: จัดแถบบน */
 .top{position:relative;align-items:flex-start}
 .top .mid{position:absolute;left:50%;top:14px;transform:translateX(-50%);flex:none;max-width:40%;text-align:center}
@@ -642,7 +659,7 @@ html,body,*{touch-action:manipulation}
   <section id="game" class="screen">
     <div class="conn" id="conn">กำลังเชื่อมต่อใหม่…</div>
     <div class="top">
-      <div class="codecol"><button class="code" id="gCode" title="แชร์ลิงก์ให้เพื่อน" aria-label="แชร์ลิงก์ห้องให้เพื่อน"><span id="gCodeTxt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6"/></svg></button><span class="wm">PokerPEPAE&amp;Fri</span><span class="bl" id="gBlinds"></span></div>
+      <div class="codecol"><div class="crow"><button class="code" id="gCode" title="แชร์ลิงก์ให้เพื่อน" aria-label="แชร์ลิงก์ห้องให้เพื่อน"><span id="gCodeTxt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6"/></svg></button><button class="ic rkbtn" id="btnRank" aria-label="ตารางลำดับความใหญ่ของไพ่">🃏</button></div><span class="wm">PokerPEPAE&amp;Fri</span><span class="bl" id="gBlinds"></span></div>
       <div class="mid" id="gMid"></div>
       <button class="ic" id="btnCoin" aria-label="ยอดบายอินและสถิติ"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#f4c95d" stroke="#b9821a" stroke-width="2"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#d79a1e" stroke-width="1"/><polyline points="8,21 13,15 17,18 24,10" fill="none" stroke="#6b4300" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="10" r="1.8" fill="#6b4300"/></svg></button>
       <button class="ic" id="btnRoom" aria-label="สมาชิกในห้อง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="22" height="22"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.8-.2 4.5 1.8 4.5 5"/></svg><b class="cnt" id="roomCnt"></b></button>
@@ -695,6 +712,8 @@ html,body,*{touch-action:manipulation}
 <div class="drawer" id="createModal">
   <div class="mbox">
     <h3>ตั้งค่าห้อง</h3>
+    <label class="f" for="sGame">ประเภทเกม</label>
+    <select id="sGame" class="in"><option value="holdem" selected>Texas Hold'em (ไพ่ในมือ 2 ใบ)</option><option value="omaha">Omaha (ไพ่ในมือ 4 ใบ · ใช้ 2 ใบมือ + 3 ใบกลาง)</option></select>
     <label class="f" for="sMode">รูปแบบเกม</label>
     <select id="sMode" class="in"><option value="normal">เกมปกติ (ซื้อชิปเพิ่มได้ไม่จำกัด)</option><option value="tour">🏆 ทัวร์นาเมนต์</option></select>
     <div id="normBox">
@@ -732,6 +751,7 @@ html,body,*{touch-action:manipulation}
 <!-- ผลทัวร์นาเมนต์ / ประวัติ -->
 <div class="drawer" id="resModal"><div class="mbox" id="resBox"></div></div>
 <div class="drawer" id="rulesModal"><div class="mbox rules" id="rulesBox"></div></div>
+<div class="drawer" id="rankModal"><div class="mbox rank" id="rankBox"></div></div>
 <div class="drawer" id="tstModal"><div class="mbox tst" id="tstBox"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -857,7 +877,7 @@ $('#btnCreateOk').onclick = async () => {
   $('#createModal').classList.remove('on');
   const tour = $('#sMode').value === 'tour';
   const [sb, bb] = (tour ? $('#sTBlinds').value : $('#sBlinds').value).split('/').map(Number);
-  const settings = { startChips: Number($('#sChips').value), sb, bb, turnTime: Number($('#sTime').value), private: $('#sPrivate').checked };
+  const settings = { startChips: Number($('#sChips').value), sb, bb, turnTime: Number($('#sTime').value), private: $('#sPrivate').checked, game: $('#sGame').value };
   if (tour) Object.assign(settings, { tournament: true, buyIn: Number($('#sBuy').value), levelHands: Number($('#sLevel').value) });
   try {
     const d = await api('create', { name, settings });
@@ -898,7 +918,7 @@ function renderRooms(list) {
   const el = $('#roomList');
   if (!list.length) { el.innerHTML = '<p class="hint">ยังไม่มีห้องที่ออนไลน์ตอนนี้ — สร้างห้องใหม่ได้เลย</p>'; return; }
   el.innerHTML = list.map((r) => `<div class="rm" data-code="${esc(r.code)}">
-    <div class="rh"><b>${esc(r.code)}${r.tournament ? `<span class="tbadge">🏆 ${r.tournament.buyIn}฿</span>` : ''}</b><span>${r.count}/9 คน · ${PHASE(r)}<br>บลายด์ ${r.settings.sb}/${r.settings.bb}${r.spectators ? ` · 👁 ${r.spectators}` : ''}</span></div>
+    <div class="rh"><b>${esc(r.code)}${r.tournament ? `<span class="tbadge">🏆 ${r.tournament.buyIn}฿</span>` : ''}${r.settings.game === 'omaha' ? '<span class="tbadge omb">OMAHA</span>' : ''}</b><span>${r.count}/9 คน · ${PHASE(r)}<br>บลายด์ ${r.settings.sb}/${r.settings.bb}${r.spectators ? ` · 👁 ${r.spectators}` : ''}</span></div>
     <div class="rn">${r.players.map((p) => `<i class="${p.online ? '' : 'off'}">${esc(p.name)}</i>`).join('')}</div>
     <div class="ra"><button class="b sm green" data-join ${r.full || (r.tournament && r.tournament.started && !r.tournament.lateOpen) ? 'disabled' : ''}>${r.full ? 'ห้องเต็ม' : r.tournament && r.tournament.started && !r.tournament.lateOpen ? 'เริ่มแล้ว' : 'เข้าเล่น'}</button><button class="b sm ghost" data-watch>👁 ดู</button></div></div>`).join('');
 }
@@ -1223,7 +1243,7 @@ function renderLobby() {
   $('#lbCount').textContent = s.players.length;
   $('#lbPlayers').innerHTML = s.players.map((p) =>
     `<li><span class="dot ${p.connected ? '' : 'off'}"></span><span class="grow">${esc(p.name)}${p.id === s.you.id ? ' (คุณ)' : ''}</span>${p.isHost ? '<span class="tag">เจ้าของห้อง</span>' : ''}${me.isHost && p.id !== me.id ? `<button class="b sm ghost" data-kick="${p.id}">เชิญออก</button>` : ''}</li>`).join('');
-  $('#lbInfo').textContent = (s.tourney ? `🏆 ทัวร์นาเมนต์ · บายอิน ${fmt(s.tourney.buyIn)}฿ · ` : '') + `ชิปเริ่มต้น ${fmt(s.settings.startChips)} · บลายด์ ${s.settings.sb}/${s.settings.bb}` + (s.tourney ? ` (x2 ทุก ${s.tourney.every} ตา)` : '') + ' · ' + (s.settings.turnTime ? `${s.settings.turnTime} วินาที/ตา` : 'ไม่จำกัดเวลา');
+  $('#lbInfo').textContent = (s.settings.game === 'omaha' ? '♠ OMAHA · ' : '') + (s.tourney ? `🏆 ทัวร์นาเมนต์ · บายอิน ${fmt(s.tourney.buyIn)}฿ · ` : '') + `ชิปเริ่มต้น ${fmt(s.settings.startChips)} · บลายด์ ${s.settings.sb}/${s.settings.bb}` + (s.tourney ? ` (x2 ทุก ${s.tourney.every} ตา)` : '') + ' · ' + (s.settings.turnTime ? `${s.settings.turnTime} วินาที/ตา` : 'ไม่จำกัดเวลา');
   { const c = $('#lbChat'), stick = c.scrollTop + c.clientHeight >= c.scrollHeight - 40;
     c.innerHTML = s.chat.length ? s.chat.map((m) => `<div class="m"><b>${esc(m.name)}</b> ${msgHTML(m.text)}</div>`).join('') : '<p class="hint">ยังไม่มีข้อความ ทักทายเพื่อนๆ ได้เลย</p>';
     if (stick) c.scrollTop = c.scrollHeight; }
@@ -1294,11 +1314,12 @@ function renderGame() {
 
   $('#gCodeTxt').textContent = s.code;
   $('#gMid').textContent = `ตาที่ ${s.handNo}`;
-  $('#gBlinds').textContent = `BLINDS ${fmt(s.settings.sb)}/${fmt(s.settings.bb)}`;
+  $('#gBlinds').textContent = `${s.settings.game === 'omaha' ? 'OMAHA · ' : ''}BLINDS ${fmt(s.settings.sb)}/${fmt(s.settings.bb)}`;
   $('#tablewrap').classList.toggle('tour', !!s.tourney);
   // FINAL TABLE: เมื่อบายอินเพิ่มไม่ได้อีกแล้ว (เหลือ 3 คนสุดท้าย) — ลายน้ำ + โต๊ะสีแดง
   const finalTable = !!(s.tourney && s.tourney.started && (s.tourney.over || !s.tourney.rebuyOpen));
   $('#tablewrap').classList.toggle('final', finalTable);
+  $('#tablewrap').classList.toggle('omaha', s.settings.game === 'omaha');
   if (finalTable && !s.tourney.over && !finalShown.has(s.code)) { finalShown.add(s.code); setTimeout(() => blindNotice('🔥 FINAL TABLE !!!', true, 'fin'), 700); }
   if (s.tourney) $('#tmark').textContent = 'TOURNAMENT #' + s.tourney.no;
   if ($('#tstModal').classList.contains('on')) renderTourStatus();
@@ -1395,7 +1416,7 @@ function renderGame() {
     const bb = bubbles[p.id] && bubbles[p.id].until > Date.now() ? bubbles[p.id] : null;
     const b = bb ? `<div class="bubble${isSticker(bb.text) ? ' stkb' : ''}">${msgHTML(bb.text)}</div>` : '';
     seats += `<div class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" data-pid="${p.id}">
-      ${b}<div class="mini${!pdSeat && showCards && p.hole[0] != null ? ' rev' : ''}${p.shown && p.hole[0] != null ? ' shown' : ''}${fxPlan.deal || pdFresh ? ' dealin' : ''}"${fxPlan.deal || pdFresh ? ` style="animation-delay:${((n + i) * 0.11 + 0.35).toFixed(2)}s"` : ''}>${pdSeat ? cardEl(null) + cardEl(null) : mini}${showCards && p.eqPct != null && s.runout && s.phase === 'hand' ? `<span class="eqp${p.eqPct >= 50 ? ' hi' : ''}">${p.eqPct}%</span>` : ''}</div>
+      ${b}<div class="mini${!pdSeat && showCards && p.hole[0] != null ? ' rev' : ''}${p.shown && p.hole[0] != null ? ' shown' : ''}${fxPlan.deal || pdFresh ? ' dealin' : ''}"${fxPlan.deal || pdFresh ? ` style="animation-delay:${((n + i) * 0.11 + 0.35).toFixed(2)}s"` : ''}>${pdSeat ? cardEl(null).repeat(s.settings.game === 'omaha' ? 4 : 2) : mini}${showCards && p.eqPct != null && s.runout && s.phase === 'hand' ? `<span class="eqp${p.eqPct >= 50 ? ' hi' : ''}">${p.eqPct}%</span>` : ''}</div>
       <div class="plate">${winIds.has(p.id) ? CROWN : ''}<div class="nm">${esc(p.name)}</div><div class="ch">${fmt(p.chips)}</div><div class="tm"><i></i></div>${vb}</div>
       ${badges}${off}</div>`;
     if (s.phase !== 'showdown' && s.phase !== 'over' && (p.bet > 0 || (p.allIn && p.inHand && !p.folded))) {
@@ -1513,7 +1534,7 @@ function renderPanel(me, hlCards) {
 
   let hole = (me.hole || []).slice();
   if (swapHand === s.handNo && hole.length === 2) hole.reverse();
-  let h = `<div class="mine"><div class="hc">${hole.length ? hole.map((c) => cardEl(c, hlCards.size ? (hlCards.has(c) ? 'hl' : 'dim') : '')).join('') : ''}</div>
+  let h = `<div class="mine${s.settings.game === 'omaha' ? ' om' : ''}"><div class="hc">${hole.length ? hole.map((c) => cardEl(c, hlCards.size ? (hlCards.has(c) ? 'hl' : 'dim') : '')).join('') : ''}</div>
     <div class="mi"><div class="hn">${esc(s.you.handName || '')}</div><div class="st">${status(me)}</div></div>${eqHTML(s.eq)}</div>${outsHTML(s.eq)}`;
   if (!s.you.spectator && !o) h += `<button class="afold${s.you.autoFold ? ' on' : ''}" id="aFoldAuto" role="switch" aria-checked="${!!s.you.autoFold}"><span>Auto Fold</span><i></i></button>`;
 
@@ -1932,6 +1953,29 @@ function renderTourStatus() {
     <button class="b gold full" id="tstOk" style="margin-top:12px">ปิด</button>`;
   $('#tstOk').onclick = () => $('#tstModal').classList.remove('on');
 }
+// ---------- ตารางลำดับความใหญ่ของไพ่ ----------
+const RANKS_TBL = [
+  ['Royal Flush', 'รอยัลฟลัช', 'สเตรทฟลัช A-K-Q-J-10 ดอกเดียวกัน', [12, 11, 10, 9, 8]],
+  ['Straight Flush', 'สเตรทฟลัช', 'เรียงกัน 5 ใบ ดอกเดียวกัน', [20, 19, 18, 17, 16]],
+  ['Four of a Kind', 'โฟร์การ์ด', 'เลขเดียวกัน 4 ใบ', [11, 24, 37, 50, 14]],
+  ['Full House', 'ฟูลเฮ้าส์', 'ตอง 1 ชุด + คู่ 1 ชุด', [8, 21, 34, 41, 2]],
+  ['Flush', 'ฟลัช', 'ดอกเดียวกัน 5 ใบ (ไม่เรียง)', [38, 35, 32, 30, 27]],
+  ['Straight', 'สเตรท', 'เรียงกัน 5 ใบ (คนละดอก) · A เป็นได้ทั้ง 1 และ 14', [7, 19, 31, 43, 3]],
+  ['Three of a Kind', 'ตอง', 'เลขเดียวกัน 3 ใบ', [5, 18, 31, 50, 0]],
+  ['Two Pair', 'สองคู่', 'สองคู่ + ไพ่เดี่ยว 1 ใบ', [12, 25, 32, 45, 11]],
+  ['One Pair', 'หนึ่งคู่', 'เลขเดียวกัน 2 ใบ', [10, 23, 38, 45, 2]],
+  ['High Card', 'ไฮการ์ด', 'ไม่เข้าเงื่อนไขข้างบน ดูใบสูงสุด', [12, 22, 32, 42, 1]],
+];
+function showRank() {
+  const om = !!(state && state.settings && state.settings.game === 'omaha');
+  $('#rankBox').innerHTML = `<h3>🃏 ลำดับความใหญ่ของไพ่${om ? ' · Omaha' : ''}</h3>
+    <div class="hint" style="margin:0 0 4px">เรียงจากใหญ่สุด → เล็กสุด</div>
+    ${om ? `<div class="rule"><b>กติกา Omaha</b><br>• แจกไพ่ในมือ <b>4 ใบ</b><br>• ต้องใช้ไพ่ในมือ <b>2 ใบพอดี</b> + ไพ่กลาง <b>3 ใบพอดี</b> เท่านั้น<br>• ไพ่กลาง 4 ใบเป็นดอกเดียวกัน แต่มือถือแค่ 1 ใบของดอกนั้น = ยังไม่ได้ฟลัช</div>` : ''}
+    ${RANKS_TBL.map((r, i) => `<div class="rr"><span class="no">${i + 1}</span><span class="nm">${r[1]}<small>${r[0]} · ${r[2]}</small></span><span class="hcs">${r[3].map((c) => cardEl(c, '', '--cw:24px')).join('')}</span></div>`).join('')}`;
+  $('#rankModal').classList.add('on');
+}
+$('#btnRank').onclick = showRank;
+$('#rankModal').onclick = (e) => { if (e.target.id === 'rankModal') $('#rankModal').classList.remove('on'); };
 $('#btnTour').onclick = () => { renderTourStatus(); $('#tstModal').classList.add('on'); };
 $('#tstModal').onclick = (e) => { if (e.target.id === 'tstModal') $('#tstModal').classList.remove('on'); };
 $('#rulesModal').onclick = (e) => { if (e.target.id === 'rulesModal') $('#rulesModal').classList.remove('on'); };
