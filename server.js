@@ -213,6 +213,7 @@ async function handleApi(req, res, url) {
     case '/api/leave': ctx.room.leave(p); break;
     case '/api/rebuy': ctx.room.rebuy(p); break;
     case '/api/show': ctx.room.showCards(p); break;
+    case '/api/reorder': ctx.room.reorderHole(p, body.order); break;
     case '/api/showtoggle': ctx.room.setShow(p, !!body.on); break;
     case '/api/autoshow': ctx.room.setAutoShow(p, !!body.on); break;
     case '/api/autofold': ctx.room.setAutoFold(p, !!body.on); break;

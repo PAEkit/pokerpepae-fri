@@ -552,9 +552,10 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
     r.sitChair(s1, 0);
     assert.strictEqual(r.viewFor(s2.token).chairs[0].name, 'S1');
     assert.throws(() => r.sitChair(s2, 0), /นั่งเก้าอี้ตัวนี้แล้ว/);
-    assert.throws(() => r.sitChair(s2, 4), /ไม่ถูกต้อง/);
+    assert.throws(() => r.sitChair(s2, 7), /ไม่ถูกต้อง/);
+    r.sitChair(s2, 5); assert.strictEqual(r.viewFor(s2.token).chairs[5].name, 'S2', 'ยืนเกาะเบาะช่องระหว่างเก้าอี้ได้'); assert.strictEqual(r.viewFor(s2.token).chairs.length, 7);
     r.sitChair(s1, 2); r.sitChair(s2, 0);
-    assert.deepStrictEqual(r.viewFor(s2.token).chairs.map((c) => c && c.name), ['S2', null, 'S1', null]);
+    assert.deepStrictEqual(r.viewFor(s2.token).chairs.map((c) => c && c.name), ['S2', null, 'S1', null, null, null, null]);
     r.removeSpectator(s1);
     assert.strictEqual(r.viewFor(s2.token).chairs[2], null, 'ผู้ชมออก เก้าอี้ว่าง');
   }
@@ -723,6 +724,28 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
     assert.strictEqual(rt.summary().settings.game, 'omaha');
     rt.destroy();
     console.log('✓ omaha tournament setting');
+  }
+
+  // ---------- ลากสลับไพ่ในมือ ----------
+  for (const game of ['holdem', 'omaha']) {
+    const r = new Room('RO', { game, startChips: 1000, sb: 5, bb: 10, turnTime: 0 }, { shuffleEvery: 0, nextHandDelay: 1e9 });
+    const ps = ['A', 'B', 'C'].map((n) => r.addPlayer(n));
+    r.start(ps[0]);
+    const p = ps[0], before = p.hole.slice(), n = before.length;
+    const order = before.map((_, i) => n - 1 - i);
+    r.reorderHole(p, order);
+    assert.deepStrictEqual(p.hole, order.map((i) => before[i]), 'ลำดับไพ่เปลี่ยนตามที่ลาก');
+    assert.deepStrictEqual(r.viewFor(p.token).players.find((q) => q.id === p.id).hole, p.hole);
+    assert.throws(() => r.reorderHole(p, [0, 0].concat(Array(n - 2).fill(1))), /ไม่ถูกต้อง/);
+    // โชว์หลังจบตา → คนอื่นเห็นตามลำดับที่สลับไว้
+    for (let i = 0; i < 30 && r.phase === 'hand'; i++) { const q = r.players[r.toActIdx]; if (!q) break; const o = r.optionsFor(q); r.act(q, { type: o.canCheck ? 'check' : 'call' }); }
+    assert.strictEqual(r.phase, 'showdown');
+    r.reorderHole(p, [1, 0].concat(before.map((_, i) => i).slice(2)));
+    const exp = p.hole.slice();
+    p.shown = true;
+    assert.deepStrictEqual(r.viewFor(ps[1].token).players.find((q) => q.id === p.id).hole, exp, 'คนอื่นเห็นไพ่ตามลำดับล่าสุด');
+    r.destroy();
+    console.log('✓ reorder hole cards (' + game + ')');
   }
   console.log('ALL PASSED');
   process.exit(0);
