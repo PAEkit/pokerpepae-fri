@@ -775,6 +775,24 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
     r.destroy();
     console.log('✓ freezeout (' + game + ')');
   }
+
+  // ---------- ลุกไปนั่งดู (โหมดปกติ) ----------
+  {
+    const r = new Room('SU', { startChips: 1000, sb: 5, bb: 10, turnTime: 0 }, { shuffleEvery: 0, nextHandDelay: 1e9 });
+    const [a, b, c] = ['A', 'B', 'C'].map((n) => r.addPlayer(n));
+    r.start(a);
+    const sp = r.standUp(c);
+    assert(c.left && r.spectatorByToken(sp.token), 'กลายเป็นผู้ชม');
+    assert.strictEqual(sp.name, 'C');
+    for (let i = 0; i < 30 && r.phase === 'hand'; i++) { const q = r.players[r.toActIdx]; if (!q) break; const o = r.optionsFor(q); r.act(q, { type: o.canCheck ? 'check' : 'call' }); }
+    const re = r.addPlayer('C'); // กลับมาเข้าร่วมใหม่ → ชิปเริ่มต้นใหม่
+    assert.strictEqual(re.chips, 1000, 'ชิปเริ่มต้นใหม่');
+    const rt = new Room('SV', { tournament: true, buyIn: 100, sb: 10, bb: 20, turnTime: 0 }, {});
+    const t1 = rt.addPlayer('T1'); rt.addPlayer('T2');
+    assert.throws(() => rt.standUp(t1), /ลุกไปนั่งดูไม่ได้/);
+    rt.destroy(); r.destroy();
+    console.log('✓ stand up to spectate (normal mode only)');
+  }
   console.log('ALL PASSED');
   process.exit(0);
 })();

@@ -169,6 +169,12 @@ async function handleApi(req, res, url) {
   }
 
   const ctx = lookup(body.code, body.token);
+  if (route === '/api/standup') {
+    if (ctx.spec) throw new UserError('คุณเป็นผู้ชมอยู่แล้ว');
+    if (!ctx.player) throw new UserError('ไม่พบผู้เล่น', 403);
+    const sp = ctx.room.standUp(ctx.player);
+    return json(res, 200, { code: ctx.room.code, token: sp.token });
+  }
   if (ctx.spec && route === '/api/leave') {
     ctx.room.removeSpectator(ctx.spec);
     return json(res, 200, { ok: true });
