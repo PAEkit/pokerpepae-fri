@@ -747,6 +747,34 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
     r.destroy();
     console.log('✓ reorder hole cards (' + game + ')');
   }
+
+  // ---------- Freezeout ----------
+  for (const game of ['holdem', 'omaha']) {
+    const r = new Room('FZ', { game, tournament: true, freezeout: true, buyIn: 200, startChips: 1, sb: 1, bb: 2, levelHands: 10, turnTime: 0 }, { shuffleEvery: 0, nextHandDelay: 1e9, runoutDelay: 0, runoutFirstDelay: 0, resumeDelay: 0, tourEndDelay: 0 });
+    assert.strictEqual(r.settings.startChips, 10000); assert.strictEqual(r.settings.sb, 25); assert.strictEqual(r.settings.bb, 50);
+    assert.strictEqual(r.tour.every, 10); assert.strictEqual(r.tour.maxRebuys, 0);
+    const bad = new Room('FB', { tournament: true, freezeout: true, buyIn: 77, levelHands: 3 }, {});
+    assert.strictEqual(bad.settings.buyIn, 100); assert.strictEqual(bad.tour.every, 15, 'ค่านอกตัวเลือกกลับเป็นค่าเริ่มต้น'); bad.destroy();
+    const ps = ['A', 'B', 'C', 'D'].map((n) => r.addPlayer(n));
+    r.start(ps[0]);
+    assert(!r.rebuyOpen() && !r.lateOpen(), 'ไม่มีบายอิน/สมัครช้า');
+    assert.throws(() => r.addPlayer('X'), /เริ่มไปแล้ว/);
+    assert.throws(() => r.rebuy(ps[0]), /ไม่สามารถบายอิน/);
+    // ชิปหมด = ตกรอบทันที
+    for (let g = 0; g < 40 && !r.tour.over; g++) {
+      for (let i = 0; i < 60 && r.phase === 'hand'; i++) { const q = r.players[r.toActIdx]; if (!q) break; const o = r.optionsFor(q); r.act(q, o.canRaise ? { type: 'allin' } : { type: o.canCheck ? 'check' : 'call' }); }
+      const out = r.players.filter((q) => q.chips === 0 && !q.out && r.phase !== 'hand');
+      if (r.phase === 'showdown') r.startHand();
+    }
+    const outs = r.players.filter((q) => q.out);
+    assert(outs.length >= 1 && outs.every((q) => q.chips === 0 && q.rebuys === 0), 'คนชิปหมดตกรอบทันที ไม่ได้บายอินเพิ่ม');
+    // รางวัล 50/30/20 หลังหัก Bounty (ปัดหลัก 10 แบบ Tournament)
+    const pt = r.prizeTable(1000, 3, 160);
+    assert.deepStrictEqual(pt, [420, 250, 170].map((x, i) => x), 'prize 50/30/20: ' + pt);
+    assert.strictEqual(pt.reduce((a, b) => a + b, 0), 840);
+    r.destroy();
+    console.log('✓ freezeout (' + game + ')');
+  }
   console.log('ALL PASSED');
   process.exit(0);
 })();

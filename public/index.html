@@ -287,6 +287,7 @@ label.chk input{width:20px;height:20px;accent-color:var(--gold)}
 .crow{display:flex;align-items:center;gap:6px}
 .top .rkbtn{width:30px;height:28px;font-size:15px;border-radius:9px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
 .tbadge.omb{background:#7a3fd1;color:#fff}
+.tbadge.frb{background:#b3282d;color:#fff}
 .rank .rr{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:5px 0;border-radius:10px;background:rgba(255,255,255,.05)}
 .rank .rr .no{flex:none;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#1b1200;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
 .rank .rr .nm{flex:1;min-width:0;font-size:13px;line-height:1.25;color:#fff}.rank .rr .nm small{display:block;color:var(--mute);font-size:11px}
@@ -727,7 +728,7 @@ html,body,*{touch-action:manipulation}
     <label class="f" for="sGame">ประเภทเกม</label>
     <select id="sGame" class="in"><option value="holdem" selected>Texas Hold'em (ไพ่ 2 ใบ)</option><option value="omaha">Omaha (ไพ่ 4 ใบ)</option></select>
     <label class="f" for="sMode">รูปแบบเกม</label>
-    <select id="sMode" class="in"><option value="normal">เกมปกติ (ซื้อชิปเพิ่มได้ไม่จำกัด)</option><option value="tour">🏆 ทัวร์นาเมนต์</option></select>
+    <select id="sMode" class="in"><option value="normal">เกมปกติ (ซื้อชิปเพิ่มได้ไม่จำกัด)</option><option value="tour">🏆 ทัวร์นาเมนต์</option><option value="frz">🔥 Freezeout (ไม่มีบายอิน)</option></select>
     <div id="normBox">
       <label class="f" for="sChips">ชิปเริ่มต้นต่อคน</label>
       <select id="sChips" class="in">
@@ -746,6 +747,13 @@ html,body,*{touch-action:manipulation}
       <label class="f" for="sLevel">บลายด์เพิ่ม 2 เท่าทุก</label>
       <select id="sLevel" class="in"><option value="5">5 ตา</option><option value="10">10 ตา</option><option value="15" selected>15 ตา</option><option value="20">20 ตา</option></select>
       <p class="tip" style="font-size:12px;color:var(--mute);margin:8px 0 0">บายอินเพิ่มได้คนละ 2 ครั้ง ภายใน 5 ตาหลังชิปหมด (หลังบลายด์ขึ้นครบ 4 ครั้ง เหลือ 3 ตา) · เหลือ 3 คนสุดท้ายปิดบายอิน · เริ่มแล้วไม่รับคนเพิ่ม · รางวัล 60/30/10%</p>
+    </div>
+    <div id="frzBox" style="display:none">
+      <label class="f" for="sFBuy">ค่าบายอิน (฿)</label>
+      <select id="sFBuy" class="in"><option>50</option><option selected>100</option><option>200</option><option>300</option><option>400</option><option>500</option></select>
+      <label class="f" for="sFMode">โหมด</label>
+      <select id="sFMode" class="in"><option value="15" selected>Standard (15 ตา เพิ่มบลายด์)</option><option value="10">Turbo (10 ตา เพิ่มบลายด์)</option></select>
+      <p class="tip" style="font-size:12px;color:var(--mute);margin:8px 0 0">🔒 ล็อกค่า: ชิปเริ่มต้น 10,000 · บลายด์เริ่ม 25/50 (x2 ตามโหมด) · ไม่สามารถ Buy-in ได้ แพ้ตกรอบทันที · Bounty 20% · รางวัล 50/30/20%</p>
     </div>
     <label class="f" for="sTime">เวลาตัดสินใจต่อตา</label>
     <select id="sTime" class="in">
@@ -894,16 +902,17 @@ function getName() {
   return n;
 }
 $('#btnCreate').onclick = () => { if (getName()) $('#createModal').classList.add('on'); };
-$('#sMode').onchange = () => { const t = $('#sMode').value === 'tour'; $('#tourBox').style.display = t ? '' : 'none'; $('#normBox').style.display = t ? 'none' : ''; };
+$('#sMode').onchange = () => { const v = $('#sMode').value; $('#tourBox').style.display = v === 'tour' ? '' : 'none'; $('#frzBox').style.display = v === 'frz' ? '' : 'none'; $('#normBox').style.display = v === 'normal' ? '' : 'none'; };
 $('#btnCreateCancel').onclick = () => $('#createModal').classList.remove('on');
 $('#createModal').onclick = (e) => { if (e.target.id === 'createModal') $('#createModal').classList.remove('on'); };
 $('#btnCreateOk').onclick = async () => {
   const name = getName(); if (!name) return;
   $('#createModal').classList.remove('on');
-  const tour = $('#sMode').value === 'tour';
-  const [sb, bb] = (tour ? $('#sTBlinds').value : $('#sBlinds').value).split('/').map(Number);
+  const mode = $('#sMode').value, tour = mode === 'tour', frz = mode === 'frz';
+  const [sb, bb] = (frz ? '25/50' : tour ? $('#sTBlinds').value : $('#sBlinds').value).split('/').map(Number);
   const settings = { startChips: Number($('#sChips').value), sb, bb, turnTime: Number($('#sTime').value), private: $('#sPrivate').checked, game: $('#sGame').value };
   if (tour) Object.assign(settings, { tournament: true, buyIn: Number($('#sBuy').value), levelHands: Number($('#sLevel').value) });
+  if (frz) Object.assign(settings, { tournament: true, freezeout: true, buyIn: Number($('#sFBuy').value), levelHands: Number($('#sFMode').value), startChips: 10000 });
   try {
     const d = await api('create', { name, settings });
     startSession(d);
@@ -943,7 +952,7 @@ function renderRooms(list) {
   const el = $('#roomList');
   if (!list.length) { el.innerHTML = '<p class="hint">ยังไม่มีห้องที่ออนไลน์ตอนนี้ — สร้างห้องใหม่ได้เลย</p>'; return; }
   el.innerHTML = list.map((r) => `<div class="rm" data-code="${esc(r.code)}">
-    <div class="rh"><b>${esc(r.code)}${r.tournament ? `<span class="tbadge">🏆 ${r.tournament.buyIn}฿</span>` : ''}${r.settings.game === 'omaha' ? '<span class="tbadge omb">OMAHA</span>' : ''}</b><span>${r.count}/9 คน · ${PHASE(r)}<br>บลายด์ ${r.settings.sb}/${r.settings.bb}${r.spectators ? ` · 👁 ${r.spectators}` : ''}</span></div>
+    <div class="rh"><b>${esc(r.code)}${r.tournament ? (r.tournament.freezeout ? `<span class="tbadge frb">🔥 FREEZEOUT ${r.tournament.buyIn}฿</span>` : `<span class="tbadge">🏆 ${r.tournament.buyIn}฿</span>`) : ''}${r.settings.game === 'omaha' ? '<span class="tbadge omb">OMAHA</span>' : ''}</b><span>${r.count}/9 คน · ${PHASE(r)}<br>บลายด์ ${r.settings.sb}/${r.settings.bb}${r.spectators ? ` · 👁 ${r.spectators}` : ''}</span></div>
     <div class="rn">${r.players.map((p) => `<i class="${p.online ? '' : 'off'}">${esc(p.name)}</i>`).join('')}</div>
     <div class="ra"><button class="b sm green" data-join ${r.full || (r.tournament && r.tournament.started && !r.tournament.lateOpen) ? 'disabled' : ''}>${r.full ? 'ห้องเต็ม' : r.tournament && r.tournament.started && !r.tournament.lateOpen ? 'เริ่มแล้ว' : 'เข้าเล่น'}</button><button class="b sm ghost" data-watch>👁 ดู</button></div></div>`).join('');
 }
@@ -1268,7 +1277,7 @@ function renderLobby() {
   $('#lbCount').textContent = s.players.length;
   $('#lbPlayers').innerHTML = s.players.map((p) =>
     `<li><span class="dot ${p.connected ? '' : 'off'}"></span><span class="grow">${esc(p.name)}${p.id === s.you.id ? ' (คุณ)' : ''}</span>${p.isHost ? '<span class="tag">เจ้าของห้อง</span>' : ''}${me.isHost && p.id !== me.id ? `<button class="b sm ghost" data-kick="${p.id}">เชิญออก</button>` : ''}</li>`).join('');
-  $('#lbInfo').textContent = (s.settings.game === 'omaha' ? '♠ OMAHA · ' : '') + (s.tourney ? `🏆 ทัวร์นาเมนต์ · บายอิน ${fmt(s.tourney.buyIn)}฿ · ` : '') + `ชิปเริ่มต้น ${fmt(s.settings.startChips)} · บลายด์ ${s.settings.sb}/${s.settings.bb}` + (s.tourney ? ` (x2 ทุก ${s.tourney.every} ตา)` : '') + ' · ' + (s.settings.turnTime ? `${s.settings.turnTime} วินาที/ตา` : 'ไม่จำกัดเวลา');
+  $('#lbInfo').textContent = (s.settings.game === 'omaha' ? '♠ OMAHA · ' : '') + (s.tourney ? (s.tourney.freezeout ? `🔥 Freezeout · บายอิน ${fmt(s.tourney.buyIn)}฿ · ` : `🏆 ทัวร์นาเมนต์ · บายอิน ${fmt(s.tourney.buyIn)}฿ · `) : '') + `ชิปเริ่มต้น ${fmt(s.settings.startChips)} · บลายด์ ${s.settings.sb}/${s.settings.bb}` + (s.tourney ? ` (x2 ทุก ${s.tourney.every} ตา)` : '') + ' · ' + (s.settings.turnTime ? `${s.settings.turnTime} วินาที/ตา` : 'ไม่จำกัดเวลา');
   { const c = $('#lbChat'), stick = c.scrollTop + c.clientHeight >= c.scrollHeight - 40;
     c.innerHTML = s.chat.length ? s.chat.map((m) => `<div class="m"><b>${esc(m.name)}</b> ${msgHTML(m.text)}</div>`).join('') : '<p class="hint">ยังไม่มีข้อความ ทักทายเพื่อนๆ ได้เลย</p>';
     if (stick) c.scrollTop = c.scrollHeight; }
@@ -1352,11 +1361,14 @@ function renderGame() {
   $('#gBlinds').textContent = `${s.settings.game === 'omaha' ? 'OMAHA · ' : ''}BLINDS ${fmt(s.settings.sb)}/${fmt(s.settings.bb)}`;
   $('#tablewrap').classList.toggle('tour', !!s.tourney);
   // FINAL TABLE: เมื่อบายอินเพิ่มไม่ได้อีกแล้ว (เหลือ 3 คนสุดท้าย) — ลายน้ำ + โต๊ะสีแดง
-  const finalTable = !!(s.tourney && s.tourney.started && (s.tourney.over || !s.tourney.rebuyOpen));
+  const frzMode = !!(s.tourney && s.tourney.freezeout); // Freezeout: ธีมแดงแบบ Final Table ตลอดเกม
+  const finalTable = frzMode || !!(s.tourney && s.tourney.started && (s.tourney.over || !s.tourney.rebuyOpen));
   $('#tablewrap').classList.toggle('final', finalTable);
   $('#tablewrap').classList.toggle('omaha', s.settings.game === 'omaha');
-  if (finalTable && !s.tourney.over && !finalShown.has(s.code)) { finalShown.add(s.code); setTimeout(() => blindNotice('🔥 FINAL TABLE !!!', true, 'fin'), 700); }
-  if (s.tourney) $('#tmark').textContent = 'TOURNAMENT #' + s.tourney.no;
+  $('#fmark').textContent = 'FINAL TABLE';
+  $('#fmark').style.display = frzMode ? 'none' : ''; // Freezeout ไม่มีลายน้ำเฉียงด้านขวา
+  if (finalTable && !frzMode && !s.tourney.over && !finalShown.has(s.code)) { finalShown.add(s.code); setTimeout(() => blindNotice('🔥 FINAL TABLE !!!', true, 'fin'), 700); }
+  if (s.tourney) $('#tmark').textContent = (frzMode ? 'FREEZEOUT #' : 'TOURNAMENT #') + s.tourney.no;
   if ($('#tstModal').classList.contains('on')) renderTourStatus();
   $('#roomCnt').textContent = s.players.filter((q) => !q.left).length + (s.specList || []).length;
   const holdKey = s.code + ':' + s.handNo;
@@ -1948,7 +1960,15 @@ let rsT; window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setT
 // ---------- Tournament: กฎ / สถานะบายอินและเงินรางวัล ----------
 const rulesShown = new Set();
 function showRules(s, onJoin) {
-  $('#rulesBox').innerHTML = `<h3>🏆 กฎ TOURNAMENT</h3>
+  const frz = !!s.tourney.freezeout;
+  $('#rulesBox').innerHTML = frz ? `<h3>🔥 กฎ FREEZEOUT</h3>
+    <div class="ru r1"><i>💰</i><span>บายอิน <b>${fmt(s.tourney.buyIn)} ฿</b></span></div>
+    <div class="ru r3"><i>🚫</i><span><b>ไม่สามารถ Buy-in ได้</b><br><b>แพ้ตกรอบทันที</b></span></div>
+    <div class="ru r4"><i>🏅</i><span>เงินรางวัล <b>50% · 30% · 20%</b> ตามลำดับ</span></div>
+    <div class="ru r5"><i>🎯</i><span><b>Bounty</b> หัวละ <b>20%</b> ของบายอิน (<b>${fmt(s.tourney.bountyEach)} ฿</b> ต่อคนที่กำจัดได้)</span></div>
+    <div class="gl">GOOD LUCK 🍀</div>
+    ${onJoin ? `<div class="acts" style="margin-top:10px"><button class="b ghost" id="rulesNo">ไม่เข้าร่วม</button><button class="b gold" id="rulesOk" style="font-size:18px">เข้าร่วม</button></div>`
+      : `<button class="b gold full" id="rulesOk" style="margin-top:10px;font-size:18px">รับทราบ ลุยเลย!</button>`}` : `<h3>🏆 กฎ TOURNAMENT</h3>
     <div class="ru r1"><i>💰</i><span>บายอิน <b>${fmt(s.tourney.buyIn)} ฿</b></span></div>
     <div class="ru r2"><i>🔁</i><span>สามารถบายอินเพิ่มได้ <b>2 ครั้ง</b> หลังจากชิปหมด</span></div>
     <div class="ru r3"><i>🚫</i><span>เมื่อเหลือผู้เล่น <b>3 คนสุดท้าย</b> ไม่สามารถบายอินได้</span></div>
@@ -1963,27 +1983,27 @@ function showRules(s, onJoin) {
 }
 function renderTourStatus() {
   const s = state; if (!s || !s.tourney) return;
-  const T = s.tourney;
+  const T = s.tourney, FZ = !!T.freezeout;
   const rows = (T.roster || s.players.filter((p) => !p.left)).map((r0) => {
     const lp = s.players.find((x) => x.id === r0.id), p = { ...r0, chips: lp ? lp.chips : 0 };
     const used = 1 + (p.rebuys || 0), left = Math.max(0, T.maxRebuys - (p.rebuys || 0));
-    const st = p.out ? `💀 ${p.left ? 'ออกจากห้อง · ' : ''}ตกรอบ อันดับ ${p.place}` : p.chips === 0 ? '⏳ รอบายอินเพิ่ม' : '🟢 ยังอยู่ในเกม';
+    const st = p.out ? `💀 ${p.left ? 'ออกจากห้อง · ' : ''}ตกรอบ อันดับ ${p.place}` : p.chips === 0 && !FZ ? '⏳ รอบายอินเพิ่ม' : '🟢 ยังอยู่ในเกม';
     const lf = p.out ? 0 : left;
     const pct = T.maxRebuys ? Math.round((lf / T.maxRebuys) * 100) : 0;
-    return `<div class="r${p.out ? ' out' : ''}"><span class="nm">${esc(p.name)}${p.id === s.you.id ? ' (คุณ)' : ''}<small>${st}</small></span><span class="rbx${lf ? '' : ' zero'}" title="บายอินเหลือ ${lf}/${T.maxRebuys}"><span class="rbbar"><i style="width:${pct}%"></i></span><small>บายอินแล้ว ${used} ครั้ง · ${fmt(T.buyIn * used)} ฿</small></span></div>`;
+    return `<div class="r${p.out ? ' out' : ''}"><span class="nm">${esc(p.name)}${p.id === s.you.id ? ' (คุณ)' : ''}<small>${st}</small></span>${FZ ? `<span class="rbx"><small>บายอิน ${fmt(T.buyIn)} ฿</small></span>` : `<span class="rbx${lf ? '' : ' zero'}" title="บายอินเหลือ ${lf}/${T.maxRebuys}"><span class="rbbar"><i style="width:${pct}%"></i></span><small>บายอินแล้ว ${used} ครั้ง · ${fmt(T.buyIn * used)} ฿</small></span>`}</div>`;
   }).join('');
   const medals = ['🥇', '🥈', '🥉'];
-  const prz = (T.prizes || []).map((a, i) => `<div class="r"><span style="font-size:22px;width:30px;text-align:center">${medals[i]}</span><span class="nm">อันดับ ${i + 1} · ${[55, 30, 15][i]}%</span><span class="pz">${fmt(a)} ฿</span></div>`).join('');
+  const prz = (T.prizes || []).map((a, i) => `<div class="r"><span style="font-size:22px;width:30px;text-align:center">${medals[i]}</span><span class="nm">อันดับ ${i + 1} · ${(FZ ? [50, 30, 20] : [55, 30, 15])[i]}%</span><span class="pz">${fmt(a)} ฿</span></div>`).join('');
   const bty = (T.bounties || []).map((b) => `<div class="r"><span style="font-size:20px;width:30px;text-align:center">${b.kills ? '🎯' : '·'}</span><span class="nm">${esc(b.name)}</span><span class="sku">${b.kills ? '💀'.repeat(Math.min(b.kills, 5)) + (b.kills > 5 ? `<i>×${b.kills}</i>` : '') : ''}</span><span class="pz">${fmt(b.amount)} ฿</span></div>`).join('');
-  $('#tstBox').innerHTML = `<h3>💰 สถานะ Tournament #${T.no}</h3>
+  $('#tstBox').innerHTML = `<h3>${FZ ? '🔥 สถานะ Freezeout' : '💰 สถานะ Tournament'} #${T.no}</h3>
     ${T.startedAt ? `<div class="sub" style="margin:-2px 0 0">🕐 เริ่มเกมเมื่อ ${dt(T.startedAt)}</div>` : ''}
     ${T.lateOpen ? `<div class="sub" style="margin:2px 0 0;color:#8fe3b5">🟢 ยังเปิดรับผู้เล่นใหม่ จนกว่าบลายด์จะขึ้น</div>` : ''}
-    <h4>สถานะบายอินของผู้เล่น</h4>${rows}
+    <h4>${FZ ? 'ผู้เล่น (ไม่สามารถ Buy-in ได้ · แพ้ตกรอบทันที)' : 'สถานะบายอินของผู้เล่น'}</h4>${rows}
     <div class="sub" style="margin:8px 0 0">📈 บลายด์ตอนนี้ ${fmt(s.settings.sb)}/${fmt(s.settings.bb)} → ตาที่ ${T.nextLevelHand} เป็น ${fmt(T.nextSB)}/${fmt(T.nextBB)}</div>
     <h4>🏆 เงินรางวัล (รวม ${fmt(T.pool)} ฿)</h4>
     ${prz}
     <h4>🎯 Bounty Hunter (หัวละ ${fmt(T.bountyEach)} ฿)</h4>${bty}
-    <p class="tip" style="font-size:12px;color:var(--mute);margin:6px 0 0">เงินรางวัลอันดับ 1-3 = เงินรวม − Bounty ที่เกิดขึ้นแล้ว (${fmt(T.bountyTotal)} ฿) แล้วแบ่ง 55/30/15% จึงเปลี่ยนไปเรื่อยๆ เมื่อมีคนถูกกำจัดหรือมีคนบายอินเพิ่ม</p>
+    <p class="tip" style="font-size:12px;color:var(--mute);margin:6px 0 0">เงินรางวัลอันดับ 1-3 = เงินรวม − Bounty ที่เกิดขึ้นแล้ว (${fmt(T.bountyTotal)} ฿) แล้วแบ่ง ${FZ ? '50/30/20' : '55/30/15'}% จึงเปลี่ยนไปเรื่อยๆ เมื่อมีคนถูกกำจัดหรือมีคนบายอินเพิ่ม</p>
     <button class="b gold full" id="tstOk" style="margin-top:12px">ปิด</button>`;
   $('#tstOk').onclick = () => $('#tstModal').classList.remove('on');
 }
@@ -2070,7 +2090,7 @@ function resultHTML(r, meName) {
     const cs = chartColors({ chart: r.chart });
     chartBox = `<div class="coinbox" style="margin-top:10px"><h4>📈 กราฟชิป</h4>${chartSVG({ chart: r.chart }, cs)}<div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-top:4px">${r.chart.ids.map((id, i) => `<span><i class="sw" style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;background:${cs[id]}"></i>${esc((r.chart.names || [])[i] || '')}</span>`).join('')}</div></div>`;
   }
-  return `<h3>🏁 ผลทัวร์นาเมนต์ · ห้อง ${esc(r.code || '')}</h3><div class="sub" style="margin:-4px 0 8px">เงินรางวัลรวม <b>${fmt(r.pool)}฿</b>${r.startedAt ? ` · 🕐 เริ่มแข่ง ${dt(r.startedAt)}` : ''}</div>${mineBox}${rows}${chartBox}
+  return `<h3>🏁 ผล${r.freezeout ? ' Freezeout' : 'ทัวร์นาเมนต์'} · ห้อง ${esc(r.code || '')}</h3><div class="sub" style="margin:-4px 0 8px">เงินรางวัลรวม <b>${fmt(r.pool)}฿</b>${r.startedAt ? ` · 🕐 เริ่มแข่ง ${dt(r.startedAt)}` : ''}</div>${mineBox}${rows}${chartBox}
     <div class="sub" style="margin:10px 0 0">ส่วนต่าง = เงินรางวัล − ยอดบายอินของแต่ละคน<br>เงินรางวัลรวม <b>${fmt(r.pool)}฿</b> (บายอินทั้งหมด ${r.buyIns} ครั้ง × ${fmt(r.buyInAmount)}฿) · แจกจริง ${fmt(sum)}฿<br>
     ชิปเริ่มต้น ${fmt(r.chips)} · บลายด์ ${fmt(r.blinds.sb)}/${fmt(r.blinds.bb)} เพิ่ม 2 เท่าทุก ${r.blinds.every} ตา (ตอนจบ ${fmt(r.blinds.lastSB)}/${fmt(r.blinds.lastBB)})<br>
     ${r.startedAt ? `🕐 เริ่มเกม ${dt(r.startedAt)}<br>` : ''}🏁 จบเกม ${dt(r.endedAt)}<br>
@@ -2229,11 +2249,11 @@ function renderDrawer() {
     const colors = chartColors(s);
     const T = s.tourney;
     const rows = (T && T.roster ? T.roster : s.players).map((p) => T
-      ? `<div class="r"><span>${esc(p.name)}${p.out ? ` <i>(${p.left ? 'ออกจากห้อง · ' : ''}ตกรอบ #${p.place})</i>` : ''}</span><span class="rbw"><b>${fmt(T.buyIn * (1 + p.rebuys))}฿</b><span class="rbar" title="บายอินเพิ่มเหลือ ${Math.max(0, T.maxRebuys - p.rebuys)}/${T.maxRebuys}"><i style="width:${Math.max(0, Math.min(100, ((T.maxRebuys - p.rebuys) / T.maxRebuys) * 100))}%"></i></span></span></div>`
+      ? `<div class="r"><span>${esc(p.name)}${p.out ? ` <i>(${p.left ? 'ออกจากห้อง · ' : ''}ตกรอบ #${p.place})</i>` : ''}</span><span class="rbw"><b>${fmt(T.buyIn * (1 + p.rebuys))}฿</b>${T.freezeout ? '' : '<span class="rbar" title="บายอินเพิ่มเหลือ ${Math.max(0, T.maxRebuys - p.rebuys)}/${T.maxRebuys}"><i style="width:${Math.max(0, Math.min(100, ((T.maxRebuys - p.rebuys) / T.maxRebuys) * 100))}%"></i></span>'}</span></div>`
       : `<div class="r"><span>${esc(p.name)}</span><span><b>${fmt(buyIn * (1 + p.rebuys))}</b>${p.rebuys ? ` <i>(ซื้อเพิ่ม ${p.rebuys} ครั้ง)</i>` : ''}</span></div>`).join('')
       + (T ? `<div class="r" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span>🏆 เงินรางวัลรวม</span><span><b>${fmt(T.pool)}฿</b></span></div>
         <div class="r"><span><i>บลายด์ตอนนี้ ${fmt(s.settings.sb)}/${fmt(s.settings.bb)} → ตาที่ ${T.nextLevelHand} เป็น ${fmt(T.nextSB)}/${fmt(T.nextBB)}</i></span></div>
-        <div class="r"><span><i>${T.rebuyOpen ? 'ยังบายอินเพิ่มได้' : 'ปิดบายอินเพิ่มแล้ว (เหลือ 3 คนสุดท้าย)'}</i></span></div>
+        <div class="r"><span><i>${T.freezeout ? 'Freezeout · ไม่สามารถบายอินได้ แพ้ตกรอบทันที' : T.rebuyOpen ? 'ยังบายอินเพิ่มได้' : 'ปิดบายอินเพิ่มแล้ว (เหลือ 3 คนสุดท้าย)'}</i></span></div>
         ${T.result ? '<button class="b gold full" id="dRes" style="margin-top:8px">ดูผลอันดับและเงินรางวัล</button>' : ''}` : '');
     const lg = s.players.map((p) => {
       const k = p.kills || 0;
