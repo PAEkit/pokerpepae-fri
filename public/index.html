@@ -322,6 +322,9 @@ body[data-th="frz"]{background:radial-gradient(120% 80% at 50% 0%,#3d1010 0%,#27
 #btnStk{left:6px;right:auto;bottom:4px;width:34px;height:32px;font-size:17px;border-radius:11px}
 .stkpop{position:absolute;left:6px;bottom:42px;z-index:200;background:#0c2a20;border:1px solid var(--line);border-radius:14px;padding:8px;display:none;grid-template-columns:repeat(4,1fr);gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.55);width:min(92%,300px)}
 .stkpop.on{display:grid}
+.stkpop.lbpop{left:0;right:0;bottom:56px;max-height:280px;background:#0c2a20}
+.thb .stkpop.lbpop{background:#0a1b2e}.thr .stkpop.lbpop{background:#2e0a0a}
+.stkpop .lbe{font-size:26px;padding:6px 0;line-height:1}
 .stkpop button{border:0;background:rgba(255,255,255,.07);border-radius:10px;padding:3px 0 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center}
 .stkpop .stk svg,.stkpop .stk img{width:50px;height:50px}
 .stk{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05}
@@ -659,11 +662,11 @@ html,body,*{touch-action:manipulation}
         <ul class="plist" id="lbPlayers"></ul>
       </div>
       <div class="card-box" id="lbVoice"></div>
-      <div class="card-box">
+      <div class="card-box" style="position:relative">
         <h3>💬 แชท</h3>
         <div class="chatl lbchat" id="lbChat"></div>
-        <div class="emo" id="lbEmo"></div>
-        <div class="chatin" style="padding:6px 0 0"><input id="lbChatText" class="in" maxlength="80" placeholder="พิมพ์ข้อความ…" autocomplete="off"><button id="lbChatSend" class="b gold">ส่ง</button></div>
+        <div class="stkpop lbpop" id="lbStkPop"></div>
+        <div class="chatin" style="padding:6px 0 0"><button class="ic" id="lbBtnStk" aria-label="สติกเกอร์และอีโมจิ" style="width:44px;height:44px;font-size:22px;flex:none">😊</button><input id="lbChatText" class="in" maxlength="80" placeholder="พิมพ์ข้อความ…" autocomplete="off"><button id="lbChatSend" class="b gold">ส่ง</button></div>
       </div>
       <p class="hint" id="lbInfo"></p>
       <p class="hint" id="lbSpec"></p>
@@ -2074,11 +2077,14 @@ $('#tstModal').onclick = (e) => { if (e.target.id === 'tstModal') $('#tstModal')
 $('#rulesModal').onclick = (e) => { if (e.target.id === 'rulesModal') $('#rulesModal').classList.remove('on'); };
 
 // ---------- แชทในล็อบบี้ ----------
-$('#lbEmo').innerHTML = EMOJI.map((e) => `<button>${e}</button>`).join('') + STK.map((d, i) => `<button data-stk="${i + 1}" aria-label="${d.cap}" style="padding:0 4px">${stkHTML(i + 1)}</button>`).join('');
-$('#lbEmo').onclick = (e) => {
+$('#lbStkPop').innerHTML = EMOJI.map((e) => `<button class="lbe">${e}</button>`).join('') + STK.map((d, i) => `<button data-stk="${i + 1}" aria-label="${d.cap || d.alt}">${stkHTML(i + 1)}</button>`).join('');
+$('#lbBtnStk').onclick = (e) => { e.stopPropagation(); $('#lbStkPop').classList.toggle('on'); };
+$('#lbStkPop').onclick = (e) => {
   const b = e.target.closest('button'); if (!b || !session) return;
+  $('#lbStkPop').classList.remove('on');
   api('chat', { ...session, text: b.dataset.stk ? '::st' + b.dataset.stk : b.textContent }).catch(() => {});
 };
+document.addEventListener('click', (e) => { if (!e.target.closest('#lbStkPop') && !e.target.closest('#lbBtnStk')) $('#lbStkPop').classList.remove('on'); });
 function sendLobbyChat() { const t = $('#lbChatText').value.trim(); if (!t) return; $('#lbChatText').value = ''; api('chat', { ...session, text: t }).catch(() => {}); }
 $('#lbChatSend').onclick = sendLobbyChat;
 $('#lbChatText').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendLobbyChat(); });
