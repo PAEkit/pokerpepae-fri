@@ -188,7 +188,7 @@ async function handleApi(req, res, url) {
   if (route === '/api/signal') {
     const m = needMember(ctx);
     const data = body.data;
-    if (!data || !['offer', 'answer', 'ice'].includes(data.t) || JSON.stringify(data).length > 8000) throw new UserError('ข้อมูลสัญญาณไม่ถูกต้อง');
+    if (!data || !['offer', 'answer', 'ice', 'hello'].includes(data.t) || JSON.stringify(data).length > 8000) throw new UserError('ข้อมูลสัญญาณไม่ถูกต้อง');
     const target = ctx.room.memberById(String(body.to || ''));
     if (!target || target.id === m.id) throw new UserError('ไม่พบปลายทาง', 404);
     // ส่งต่อให้เฉพาะปลายทางในห้องเดียวกัน (เซิร์ฟเวอร์ไม่แตะต้องเนื้อหา)
