@@ -624,18 +624,19 @@ html,body,*{touch-action:manipulation}
 .stand .cn svg{width:1em;height:1em;flex:none}.stand .cn b{font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .stand.me .cn{background:var(--gold);color:#3a2a00;font-weight:700}
 
-#musicSheet{position:fixed;left:0;right:0;bottom:0;z-index:300;background:#0c2a20;border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s;box-shadow:0 -8px 24px rgba(0,0,0,.5);max-height:80vh;overflow:auto}
-#musicSheet.on{transform:none}
-#musicSheet h3{margin:0 0 8px;font-size:16px}
-#musicSheet .mst{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
-#musicSheet .mst button{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font-size:14px}
-#musicSheet .mst button.on{background:rgba(240,200,90,.22);border-color:#f0c85a}
-#musicSheet .mrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-#musicSheet input[type=range]{flex:1}
-#musicFrameBox{width:160px;height:90px;border-radius:10px;overflow:hidden;background:#000;margin-bottom:8px}
+#musicFrameBox{position:fixed;left:-260px;bottom:0;width:240px;height:135px;z-index:500;border-radius:12px;overflow:hidden;background:#000}
+#musicFrameBox.show{left:10px;bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 6px 24px rgba(0,0,0,.7);border:2px solid #f0c85a}
 #musicFrameBox iframe{width:100%;height:100%;border:0}
-.bubble.stkb .stk img.cust[src*="/45.png"]{height:90px;width:auto;max-width:none}
-.chatl .m .stk img.cust[src*="/45.png"]{width:90px;height:auto;max-width:none}
+.msec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.msec h4{margin:0 0 8px;font-size:15px}
+.msec .mst{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.msec .mst button{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font-size:14px;overflow:hidden;white-space:nowrap}
+.msec .mst button.on{background:rgba(240,200,90,.22);border-color:#f0c85a}
+.msec .mq{display:block;overflow:hidden;white-space:nowrap}
+.msec .mq>span{display:inline-block;padding-left:100%;animation:mqs 9s linear infinite;color:#f0c85a;font-weight:700}
+@keyframes mqs{to{transform:translateX(-100%)}}
+.msec .mrow{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.msec input[type=range]{flex:1;accent-color:var(--gold);height:30px}
 </style>
 </head>
 <body>
@@ -644,7 +645,7 @@ html,body,*{touch-action:manipulation}
   <!-- หน้าแรก -->
   <section id="home" class="screen">
     <div class="pad">
-      <div class="homebar"><button class="ic" id="btnHist" aria-label="ประวัติทัวร์นาเมนต์">🏆</button><button class="ic" id="btnSnd2" aria-label="เสียง">🔊</button><button class="ic" data-music aria-label="ฟังเพลงสด">🎵</button></div>
+      <div class="homebar"><button class="ic" id="btnHist" aria-label="ประวัติทัวร์นาเมนต์">🏆</button><button class="ic" id="btnSnd2" aria-label="เสียง">🔊</button></div>
       <div class="logo">
         <div class="suits">♠ ♥ ♦ ♣</div>
         <h1>PokerPEPAE&amp;Fri</h1>
@@ -687,7 +688,6 @@ html,body,*{touch-action:manipulation}
         <div class="chatin" style="padding:6px 0 0"><button class="ic" id="lbBtnStk" aria-label="สติกเกอร์และอีโมจิ" style="width:44px;height:44px;font-size:22px;flex:none">😊</button><input id="lbChatText" class="in" maxlength="80" placeholder="พิมพ์ข้อความ…" autocomplete="off"><button id="lbChatSend" class="b gold">ส่ง</button></div>
       </div>
       <div class="card-box" id="lbVoice"></div>
-      <button class="b ghost full" data-music style="margin-bottom:10px">🎵 ฟังเพลงสด (Live)</button>
       <p class="hint" id="lbInfo"></p>
       <p class="hint" id="lbSpec"></p>
       <button id="btnStart" class="b gold full">เริ่มเกม</button>
@@ -1530,7 +1530,8 @@ function renderGame() {
     if (s.phase !== 'showdown' && s.phase !== 'over' && (p.bet > 0 || (p.allIn && p.inHand && !p.folded))) {
       const k = dense ? 0.3 : 0.21;
       const bx = x + (50 - x) * k, by = y + (46 - y) * k;
-      seats += `<div class="bet${fxPlan.newBets.has(p.id) ? ' nb' : ''}" data-bpid="${p.id}" data-lx="${bx.toFixed(1)}" data-ly="${by.toFixed(1)}" style="left:${bx.toFixed(1)}%;top:${by.toFixed(1)}%"><div class="br">${p.bet > 0 ? chipPileHTML(p.bet, { size: 13, R: 6, max: 6, salt: i + 2 }) + '<span>' + fmt(p.bet) + '</span>' : ''}</div>${p.allIn ? '<span class="aitag">ALL-IN</span>' : ''}</div>`;
+      seats += (p.bet > 0 ? `<div class="bet${fxPlan.newBets.has(p.id) ? ' nb' : ''}" data-bpid="${p.id}" data-lx="${bx.toFixed(1)}" data-ly="${by.toFixed(1)}" style="left:${bx.toFixed(1)}%;top:${by.toFixed(1)}%"><div class="br">${chipPileHTML(p.bet, { size: 13, R: 6, max: 6, salt: i + 2 })}</div></div>` : '')
+        + `<div class="bet amt${fxPlan.newBets.has(p.id) ? ' nb' : ''}" data-apid="${p.id}" style="left:${bx.toFixed(1)}%;top:${by.toFixed(1)}%">${p.bet > 0 ? `<div class="br"><span>${fmt(p.bet)}</span></div>` : ''}${p.allIn ? '<span class="aitag">ALL-IN</span>' : ''}</div>`;
     }
   });
   $('#gSeats').innerHTML = seats;
@@ -1771,8 +1772,8 @@ function micIcon(mode, muted) { return mode === 'listen' ? IC_EAR : muted ? IC_O
 
 // ---------- สติกเกอร์อารมณ์ (2 อันแรกเป็นรูป+เสียงของคุณ ในโฟลเดอร์ public/stickers · ที่เหลือเป็นภาพวาดต้นฉบับ) ----------
 const STK = [
-  { cap: 'หอมฉุย', alt: 'วะฮ่าๆ', img: '/stickers/1.png', snd: '/stickers/1.mp3' }, { cap: 'มีอีกไหม!', alt: 'โมโห', img: '/stickers/2.jpg', snd: '/stickers/2.mp3' }, { cap: '', alt: 'ไอ้สัส', img: '/stickers/3.jpg', snd: '/stickers/3.mp3' }, { cap: 'เงี่ยนโว้ยย', alt: 'เงี่ยนโว้ยย', img: '/stickers/4.jpg', snd: '/stickers/4.mp3' }, { cap: 'hee', alt: 'hee', img: '/stickers/5.jpg', snd: '/stickers/5.mp3' }, { cap: 'อย่าให้มีครั้งที่2', alt: 'อย่าให้มีครั้งที่2', img: '/stickers/6.webp', snd: '/stickers/6.mp3' }, { cap: 'อย่าเสี่ยงกับพี่!', alt: 'อย่าเสี่ยงกับพี่!', img: '/stickers/7.png', snd: '/stickers/7.mp3' }, { cap: 'นี่มันทางของพี่!', alt: 'นี่มันทางของพี่!', img: '/stickers/8.png', snd: '/stickers/8.mp3' }, { cap: 'ขยี้!', alt: 'ขยี้!', img: '/stickers/9.png', snd: '/stickers/9.mp3' }, { cap: 'ไม่คณามือ', alt: 'ไม่คณามือ', img: '/stickers/10.png', snd: '/stickers/10.mp3' }, { cap: 'ไม่ได้แดกกูหรอก', alt: 'ไม่ได้แดกกูหรอก', img: '/stickers/11.png', snd: '/stickers/11.mp3' }, { cap: 'อย่าดีกว่าไอ้น้อง', alt: 'อย่าดีกว่าไอ้น้อง', img: '/stickers/12.png', snd: '/stickers/12.mp3' }, { cap: 'ไอ้เขียวแดกขาด', alt: 'ไอ้เขียวแดกขาด', img: '/stickers/13.png', snd: '/stickers/13.mp3' }, { cap: 'อย่ามาทำซ่า!', alt: 'อย่ามาทำซ่า!', img: '/stickers/14.png', snd: '/stickers/14.mp3' }, { cap: 'เด็กๆไปไอ้น้อง', alt: 'เด็กๆไปไอ้น้อง', img: '/stickers/15.png', snd: '/stickers/15.mp3' }, { cap: 'บอกแล้วว่ากินนิ่มๆ', alt: 'บอกแล้วว่ากินนิ่มๆ', img: '/stickers/24.png', snd: '/stickers/24.mp3' },
-  { cap: 'สวัสดีค่ะ', alt: 'สวัสดีค่ะ', img: '/stickers/25.png', snd: '/stickers/25.mp3' }, { cap: 'คุณพี่อยู่จังหวัดอะไร', alt: 'คุณพี่อยู่จังหวัดอะไร', img: '/stickers/26.png', snd: '/stickers/26.mp3' }, { cap: 'คุณพี่อยู่จังหวัดอะไรค้า', alt: 'คุณพี่อยู่จังหวัดอะไรค้า', img: '/stickers/27.png', snd: '/stickers/27.mp3' }, { cap: 'บริจาคให้1000', alt: 'บริจาคให้1000', img: '/stickers/29.png', snd: '/stickers/29.mp3' }, { cap: 'เอาชื่อขึ้นหน้าจอไหมค่ะ', alt: 'เอาชื่อขึ้นหน้าจอไหมค่ะ', img: '/stickers/30.png', snd: '/stickers/30.mp3' }, { cap: 'E sus', alt: 'E sus', img: '/stickers/31.png', snd: '/stickers/31.mp3' }, { cap: 'ขอบพระคุณ', alt: 'ขอบพระคุณ', img: '/stickers/32.png', snd: '/stickers/32.mp3' }, { cap: 'All in ~', alt: 'All in ~', img: '/stickers/33.png', snd: '/stickers/33.mp3' }, { cap: '2,200', alt: '2,200', img: '/stickers/34.png', snd: '/stickers/34.mp3' }, { cap: 'สาหย่อสูดเด๊เด๊ะ', alt: 'สาหย่อสูดเด๊เด๊ะ', img: '/stickers/35.png', snd: '/stickers/35.mp3' }, { cap: 'เบ้าหรอไอสัส', alt: 'เบ้าหรอไอสัส', img: '/stickers/36.png', snd: '/stickers/36.mp3' }, { cap: 'อย่าซีเล็ง', alt: 'อย่าซีเล็ง', img: '/stickers/37.png', snd: '/stickers/37.mp3' }, { cap: 'เชิงเทียน', alt: 'เชิงเทียน', img: '/stickers/38.png', snd: '/stickers/38.mp3' }, { cap: 'อยากรู้มั้ยกูเป็นใคร', alt: 'อยากรู้มั้ยกูเป็นใคร', img: '/stickers/39.png', snd: '/stickers/39.mp3' }, { cap: 'อย่านอนใกล้คนหลายใจ', alt: 'อย่านอนใกล้คนหลายใจ', img: '/stickers/40.png', snd: '/stickers/40.mp3' }, { cap: 'เนยโชติกา', alt: 'เนยโชติกา', img: '/stickers/41.png', snd: '/stickers/41.mp3' }, { cap: 'ใส่เสน่ห์', alt: 'ใส่เสน่ห์', img: '/stickers/43.png', snd: '/stickers/43.mp3' }, { cap: 'ตรวจฉี่', alt: 'ตรวจฉี่', img: '/stickers/44.png', snd: '/stickers/44.mp3' }, { cap: 'ขมับแม่ง', alt: 'ขมับแม่ง', img: '/stickers/42.webp', still: '/stickers/42_end.jpg', snd: '/stickers/42.mp3' }, { cap: 'จรัญ', alt: 'จรัญ', img: '/stickers/45.png', snd: '/stickers/45.mp3' }, { cap: 'Hi', alt: 'Hi', img: '/stickers/16.png' }, { cap: 'Superb!', alt: 'Superb!', img: '/stickers/17.png' }, { cap: 'คิดถึงนะครับ', alt: 'คิดถึงนะครับ', img: '/stickers/18.png' }, { cap: 'เย้!!!!', alt: 'เย้!!!!', img: '/stickers/19.png' }, { cap: 'สู้ ๆ นะครับ', alt: 'สู้ ๆ นะครับ', img: '/stickers/20.png' }, { cap: 'Good night!', alt: 'Good night!', img: '/stickers/21.png' }, { cap: '555', alt: '555', img: '/stickers/22.png' }, { cap: '', alt: 'สาธุ', img: '/stickers/23.png' },
+  { cap: 'หอมฉุย', alt: 'วะฮ่าๆ', img: '/stickers/1.png', snd: '/stickers/1.mp3' }, { cap: 'hee', alt: 'hee', img: '/stickers/5.jpg', snd: '/stickers/5.mp3' }, { cap: 'อย่าให้มีครั้งที่2', alt: 'อย่าให้มีครั้งที่2', img: '/stickers/6.webp', snd: '/stickers/6.mp3' }, { cap: 'เงี่ยนโว้ยย', alt: 'เงี่ยนโว้ยย', img: '/stickers/4.jpg', snd: '/stickers/4.mp3' }, { cap: 'มีอีกไหม!', alt: 'โมโห', img: '/stickers/2.jpg', snd: '/stickers/2.mp3' }, { cap: '', alt: 'ไอ้สัส', img: '/stickers/3.jpg', snd: '/stickers/3.mp3' }, { cap: 'อย่าเสี่ยงกับพี่!', alt: 'อย่าเสี่ยงกับพี่!', img: '/stickers/7.png', snd: '/stickers/7.mp3' }, { cap: 'นี่มันทางของพี่!', alt: 'นี่มันทางของพี่!', img: '/stickers/8.png', snd: '/stickers/8.mp3' }, { cap: 'ขยี้!', alt: 'ขยี้!', img: '/stickers/9.png', snd: '/stickers/9.mp3' }, { cap: 'ไม่คณามือ', alt: 'ไม่คณามือ', img: '/stickers/10.png', snd: '/stickers/10.mp3' }, { cap: 'ไม่ได้แดกกูหรอก', alt: 'ไม่ได้แดกกูหรอก', img: '/stickers/11.png', snd: '/stickers/11.mp3' }, { cap: 'อย่าดีกว่าไอ้น้อง', alt: 'อย่าดีกว่าไอ้น้อง', img: '/stickers/12.png', snd: '/stickers/12.mp3' }, { cap: 'ไอ้เขียวแดกขาด', alt: 'ไอ้เขียวแดกขาด', img: '/stickers/13.png', snd: '/stickers/13.mp3' }, { cap: 'อย่ามาทำซ่า!', alt: 'อย่ามาทำซ่า!', img: '/stickers/14.png', snd: '/stickers/14.mp3' }, { cap: 'เด็กๆไปไอ้น้อง', alt: 'เด็กๆไปไอ้น้อง', img: '/stickers/15.png', snd: '/stickers/15.mp3' }, { cap: 'บอกแล้วว่ากินนิ่มๆ', alt: 'บอกแล้วว่ากินนิ่มๆ', img: '/stickers/24.png', snd: '/stickers/24.mp3' },
+  { cap: 'สวัสดีค่ะ', alt: 'สวัสดีค่ะ', img: '/stickers/25.png', snd: '/stickers/25.mp3' }, { cap: 'คุณพี่อยู่จังหวัดอะไร', alt: 'คุณพี่อยู่จังหวัดอะไร', img: '/stickers/26.png', snd: '/stickers/26.mp3' }, { cap: 'คุณพี่อยู่จังหวัดอะไรค้า', alt: 'คุณพี่อยู่จังหวัดอะไรค้า', img: '/stickers/27.png', snd: '/stickers/27.mp3' }, { cap: 'ขอบพระคุณ', alt: 'ขอบพระคุณ', img: '/stickers/32.png', snd: '/stickers/32.mp3' }, { cap: 'เอาชื่อขึ้นหน้าจอไหมค่ะ', alt: 'เอาชื่อขึ้นหน้าจอไหมค่ะ', img: '/stickers/30.png', snd: '/stickers/30.mp3' }, { cap: 'E sus', alt: 'E sus', img: '/stickers/31.png', snd: '/stickers/31.mp3' }, { cap: 'บริจาคให้1000', alt: 'บริจาคให้1000', img: '/stickers/29.png', snd: '/stickers/29.mp3' }, { cap: 'All in ~', alt: 'All in ~', img: '/stickers/33.png', snd: '/stickers/33.mp3' }, { cap: '2,200', alt: '2,200', img: '/stickers/34.png', snd: '/stickers/34.mp3' }, { cap: 'สาหย่อสูดเด๊เด๊ะ', alt: 'สาหย่อสูดเด๊เด๊ะ', img: '/stickers/35.png', snd: '/stickers/35.mp3' }, { cap: 'เบ้าหรอไอสัส', alt: 'เบ้าหรอไอสัส', img: '/stickers/36.png', snd: '/stickers/36.mp3' }, { cap: 'อย่าซีเล็ง', alt: 'อย่าซีเล็ง', img: '/stickers/37.png', snd: '/stickers/37.mp3' }, { cap: 'เชิงเทียน', alt: 'เชิงเทียน', img: '/stickers/38.png', snd: '/stickers/38.mp3' }, { cap: 'อยากรู้มั้ยกูเป็นใคร', alt: 'อยากรู้มั้ยกูเป็นใคร', img: '/stickers/39.png', snd: '/stickers/39.mp3' }, { cap: 'อย่านอนใกล้คนหลายใจ', alt: 'อย่านอนใกล้คนหลายใจ', img: '/stickers/40.png', snd: '/stickers/40.mp3' }, { cap: 'เนยโชติกา', alt: 'เนยโชติกา', img: '/stickers/41.png', snd: '/stickers/41.mp3' }, { cap: 'ใส่เสน่ห์', alt: 'ใส่เสน่ห์', img: '/stickers/43.png', snd: '/stickers/43.mp3' }, { cap: 'ตรวจฉี่', alt: 'ตรวจฉี่', img: '/stickers/44.png', snd: '/stickers/44.mp3' }, { cap: 'ขมับแม่ง', alt: 'ขมับแม่ง', img: '/stickers/42.webp', still: '/stickers/42_end.jpg', snd: '/stickers/42.mp3' }, { cap: 'จรัญ', alt: 'จรัญ', img: '/stickers/45.png', snd: '/stickers/45.mp3' }, { cap: 'Hi', alt: 'Hi', img: '/stickers/16.png' }, { cap: 'Superb!', alt: 'Superb!', img: '/stickers/17.png' }, { cap: 'คิดถึงนะครับ', alt: 'คิดถึงนะครับ', img: '/stickers/18.png' }, { cap: 'เย้!!!!', alt: 'เย้!!!!', img: '/stickers/19.png' }, { cap: 'สู้ ๆ นะครับ', alt: 'สู้ ๆ นะครับ', img: '/stickers/20.png' }, { cap: 'Good night!', alt: 'Good night!', img: '/stickers/21.png' }, { cap: '555', alt: '555', img: '/stickers/22.png' }, { cap: '', alt: 'สาธุ', img: '/stickers/23.png' },
   { cap: '555', k: 'laugh' }, { cap: 'เท่!', k: 'cool' }, { cap: 'ฮือๆ', k: 'cry' }, { cap: 'โมโห!', k: 'angry' },
   { cap: 'ว้าว!', k: 'wow' }, { cap: 'ง่วง', k: 'sleep' }, { cap: 'รักเลย', k: 'love' }, { cap: 'ตายแล้ว', k: 'panic' },
   { cap: 'แอบกระซิบ', k: 'wink' }, { cap: 'งง?', k: 'think' }, { cap: 'อาย', k: 'shy' }, { cap: 'หึๆ', k: 'smug' },
@@ -1947,40 +1948,52 @@ function layoutBets() {
   const hit = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
   const obs = [];
   const add = (sel, pad) => wrap.querySelectorAll(sel).forEach((e) => { if (e.offsetWidth) obs.push(rel(e, pad)); });
-  add('#gBoard', 6); add('.potrow', 4); add('.seat .plate', 1); add('.seat .mini', 2); add('.seat .act', 1); add('.seat .pos', 1); add('.seat .dbtn', 1); add('.bubble', 8); add('.fab', 2);
-  const bn = $('#gBanner'); if (bn && bn.textContent.trim()) obs.push(rel(bn, 2));
+  add('#gBoard', 3); add('.potrow', 2); add('.seat .plate', 0.5); add('.seat .mini', 1); add('.seat .act', 0.5); add('.seat .pos', 0.5); add('.seat .dbtn', 0.5); add('.bubble', 4); add('.fab', 1);
+  const bn = $('#gBanner'); if (bn && bn.textContent.trim()) obs.push(rel(bn, 1));
   const placed = [];
+  const free = (box) => !(box.l < 2 || box.t < 2 || box.r > wr.width - 2 || box.b > wr.height - 2 || obs.some((o) => hit(box, o)) || placed.some((o) => hit(box, o)));
+  const tcx = wr.width / 2, tcy = wr.height * 0.46;
+  const plateBox = (pid) => { const pl = wrap.querySelector(`.seat[data-pid="${pid}"] .plate`); return pl ? rel(pl, 0) : null; };
+  const gapOf = (box, pr) => Math.hypot(Math.max(pr.l - box.r, box.l - pr.r, 0), Math.max(pr.t - box.b, box.t - pr.b, 0));
+  const put = (el, best) => { el.style.left = best.cx.toFixed(1) + 'px'; el.style.top = best.cy.toFixed(1) + 'px'; placed.push(best.box); };
+  // 1) กองชิป: วางชิดขอบโปรไฟล์ในช่องว่างที่ใกล้ที่สุด
+  const pileBox = {};
   wrap.querySelectorAll('.bet[data-bpid]').forEach((b) => {
-    const w = b.offsetWidth, h = b.offsetHeight;
+    const w = b.offsetWidth, h = b.offsetHeight, pid = b.dataset.bpid;
     let px = (parseFloat(b.dataset.lx) / 100) * wr.width, py = (parseFloat(b.dataset.ly) / 100) * wr.height;
-    { // จุดเริ่มต้น: ชิดขอบโปรไฟล์ด้านที่หันเข้าหาศูนย์กลางโต๊ะ
-      const pl = wrap.querySelector(`.seat[data-pid="${b.dataset.bpid}"] .plate`);
-      if (pl) {
-        const r = pl.getBoundingClientRect(), pw = r.width, ph = r.height, cx = r.left - wr.left + pw / 2, cy = r.top - wr.top + ph / 2;
-        let dx = wr.width / 2 - cx, dy = wr.height * 0.46 - cy; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
-        const g = 3, tx = Math.abs(dx) > 0.001 ? (pw / 2 + w / 2 + g) / Math.abs(dx) : 1e9, ty = Math.abs(dy) > 0.001 ? (ph / 2 + h / 2 + g) / Math.abs(dy) : 1e9, t = Math.min(tx, ty);
-        px = cx + dx * t; py = cy + dy * t;
-      }
+    const pr0 = plateBox(pid);
+    if (pr0) {
+      const pw = pr0.r - pr0.l, ph = pr0.b - pr0.t, cx = pr0.l + pw / 2, cy = pr0.t + ph / 2;
+      let dx = tcx - cx, dy = tcy - cy; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+      const g = 1, tx = Math.abs(dx) > 0.001 ? (pw / 2 + w / 2 + g) / Math.abs(dx) : 1e9, ty = Math.abs(dy) > 0.001 ? (ph / 2 + h / 2 + g) / Math.abs(dy) : 1e9, t = Math.min(tx, ty);
+      px = cx + dx * t; py = cy + dy * t;
     }
+    const pr = pr0 || { l: px - 20, t: py - 20, r: px + 20, b: py + 20 };
     let best = null;
-    { // สแกนรอบโปรไฟล์ เลือกจุดว่างที่ใกล้ขอบโปรไฟล์ที่สุด (เอียงเข้าหาโต๊ะนิดหน่อย)
-      const pl = wrap.querySelector(`.seat[data-pid="${b.dataset.bpid}"] .plate`);
-      const pr = pl ? rel(pl, 0) : { l: px - 20, t: py - 20, r: px + 20, b: py + 20 };
-      const tcx = wr.width / 2, tcy = wr.height * 0.46;
-      for (let oy = -110; oy <= 110; oy += 4) for (let ox = -130; ox <= 130; ox += 4) {
-        const cx = px + ox, cy = py + oy;
-        const box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
-        if (box.l < 2 || box.t < 2 || box.r > wr.width - 2 || box.b > wr.height - 2) continue;
-        if (obs.some((o) => hit(box, o)) || placed.some((o) => hit(box, o))) continue;
-        const gx = Math.max(pr.l - box.r, box.l - pr.r, 0), gy = Math.max(pr.t - box.b, box.t - pr.b, 0);
-        const gp = Math.hypot(gx, gy); if (gp > 70) continue;
-        const sc = gp * 0.8 + Math.hypot(cx - tcx, cy - tcy) * 0.7;
-        if (!best || sc < best.sc) best = { sc, cx, cy, box };
-      }
+    for (let oy = -84; oy <= 84; oy += 3) for (let ox = -100; ox <= 100; ox += 3) {
+      const cx = px + ox, cy = py + oy, box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
+      if (!free(box)) continue;
+      const gp = gapOf(box, pr); if (gp > 90) continue;
+      const sc = Math.hypot(cx - tcx, cy - tcy) * 1 + gp * 2.2;   // อันดับ 1 ใกล้ศูนย์กลางโต๊ะ · อันดับ 2 ใกล้โปรไฟล์
+      if (!best || sc < best.sc) best = { sc, cx, cy, box };
     }
     if (!best) best = { cx: px, cy: py, box: { l: px - w / 2, t: py - h / 2, r: px + w / 2, b: py + h / 2 } };
-    b.style.left = best.cx.toFixed(1) + 'px'; b.style.top = best.cy.toFixed(1) + 'px';
-    placed.push(best.box);
+    put(b, best); pileBox[pid] = best.box;
+  });
+  // 2) ป้ายจำนวนเงิน: อิสระจากกองชิป วางที่ว่างใกล้กองชิปที่สุด (ซ้าย/ขวา/บน/ล่าง ตามที่ว่าง)
+  wrap.querySelectorAll('.bet[data-apid]').forEach((b) => {
+    const w = b.offsetWidth, h = b.offsetHeight, pid = b.dataset.apid;
+    const pb = plateBox(pid), anc = pileBox[pid] || pb || { l: tcx - 20, t: tcy - 20, r: tcx + 20, b: tcy + 20 };
+    const acx = (anc.l + anc.r) / 2, acy = (anc.t + anc.b) / 2, rx = (anc.r - anc.l) / 2 + w / 2 + 26, ry = (anc.b - anc.t) / 2 + h / 2 + 22;
+    let best = null;
+    for (let oy = -ry; oy <= ry; oy += 2) for (let ox = -rx; ox <= rx; ox += 2) {
+      const cx = acx + ox, cy = acy + oy, box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
+      if (!free(box)) continue;
+      const sc = Math.hypot(cx - tcx, cy - tcy) * 0.6 + gapOf(box, anc) * 2.5 + (pb ? gapOf(box, pb) * 1.5 : 0);
+      if (!best || sc < best.sc) best = { sc, cx, cy, box };
+    }
+    if (!best) best = { cx: acx, cy: anc.b + h / 2 + 1, box: { l: acx - w / 2, t: anc.b + 1, r: acx + w / 2, b: anc.b + 1 + h } };
+    put(b, best);
   });
 }
 // ข้อความ/สติกเกอร์ของผู้เล่นต้องไม่บังไพ่กลาง: ถ้าชนให้ย้ายไปอยู่ใต้ที่นั่ง
@@ -2340,7 +2353,6 @@ function renderDrawer() {
     body.innerHTML = `<button class="b ghost full" id="dShare">🔗 ส่งลิงก์เชิญเพื่อน (รหัส ${esc(s.code)})</button>
       <ul class="plist" style="margin-top:10px">${s.players.map((p) => `<li><span class="dot ${p.connected ? '' : 'off'}"></span><span class="grow">${esc(p.name)} · ${fmt(p.chips)}</span>${p.isHost ? '<span class="tag">เจ้าของห้อง</span>' : ''}${me.isHost && p.id !== me.id ? `<button class="b sm ghost" data-kick="${p.id}">เชิญออก</button>` : ''}</li>`).join('')}${((s.tourney && s.tourney.roster) || []).filter((r) => r.left && !s.players.some((p) => p.id === r.id)).map((r) => `<li style="opacity:.7"><span class="dot off"></span><span class="grow">${esc(r.name)} <i>(ออกจากห้องแล้ว · อันดับ ${r.place})</i></span>${me.isHost ? `<button class="b sm ghost" data-kick="${r.id}">เชิญออก</button>` : ''}</li>`).join('')}</ul>
       ${(s.specList || []).length ? `<div class="vbox"><h4>👁 ผู้ชมที่กำลังดูอยู่ (${s.specList.length})</h4>${s.specList.map((x) => `<div class="vr"><span class="dot ${x.online ? '' : 'off'}"></span><span class="grow">${esc(x.name)}${x.id === s.you.id ? ' (คุณ)' : ''}</span>${x.voice ? `<span>${micIcon(x.voice, x.muted)}</span>` : ''}</div>`).join('')}</div>` : ''}
-      <button class="b ghost full" data-music style="margin-bottom:10px">🎵 ฟังเพลงสด (Live)</button>
       ${voiceBoxHTML(s)}
 `;
     bindVoiceBox(body);
@@ -2662,58 +2674,63 @@ setInterval(() => {
   if (redo) syncVoice(); else if (!voice.busy) syncVoice();
 }, 3000);
 
-// ----- เพลงสด (ฝังไลฟ์ YouTube เล่นเฉพาะเครื่องตัวเอง) -----
+// ----- เพลงสด (ฝังไลฟ์ YouTube เล่นเฉพาะเครื่องตัวเอง · ควบคุมในหน้าต่างตั้งค่าเสียง) -----
 const MUSIC = [
   { n: '☕ สากลชิลล์ คาเฟ่ Acoustic · VMUSICLIVE', id: 'nsgaM7t7e5A' },
   { n: '🇹🇭 เพลงไทยเพราะๆ 24 ชม. · ชิลล์ Music', id: 'u31IrcUVvSw' },
-  { n: '🇹🇭 เพลงไทยฮิต ไม่มีโฆษณา 24 ชม.', id: 'ANWAUo2KgpU' },
+  { n: '🇹🇭 เพลงไทยชิลล์ ฟังไปเรื่อยๆ 24 ชม. · VMUSICLIVE', id: 'PnuWyKB477k' },
   { n: '🌍 Pop Hits Radio 24/7 · Radio Mix', id: 'b-bK2Vn3D38' },
   { n: '🌍 Pop Hits Mix Radio 24/7', id: 'h-0jQ7cis4w' },
 ];
-const music = { cur: -1, vol: 70 };
+const music = { cur: -1, vol: 70, state: -2, t: 0 };
 try { const v = parseInt(localStorage.getItem('musicVol'), 10); if (v >= 0 && v <= 100) music.vol = v; } catch (e) { /* noop */ }
-(function buildMusic() {
+(function buildMusicHolder() {   // ตัวเล่นอยู่นอกหน้าต่างตั้งค่า เพื่อไม่ให้เพลงสะดุดเวลาเปิด/ปิดหน้าต่าง
   const d = document.createElement('div');
-  d.id = 'musicSheet';
-  d.innerHTML = '<h3>🎵 ฟังเพลงสด (Live)</h3><div class="mst" id="musicList"></div>'
-    + '<div id="musicFrameBox"></div><button class="b gold full" id="musicUnmute" style="display:none;margin-bottom:8px">🔊 แตะเพื่อเปิดเสียง</button>'
-    + '<div class="mrow"><span>🔈</span><input type="range" id="musicVol" min="0" max="100" step="5"><button class="b sm ghost" id="musicStop">⏹ หยุด</button></div>'
-    + '<p class="hint" style="margin:0 0 8px">เล่นเฉพาะเครื่องคุณ · แนะนำให้ใส่หูฟัง ไม่งั้นเสียงเพลงจะเข้าไมค์ · ถ้าไม่ดัง ให้แตะที่ตัวเล่นเล็กๆ หรือเลือกช่องอื่น · iPhone จะหยุดเมื่อล็อกจอ</p>'
-    + '<button class="b ghost full" id="musicClose">ปิดหน้าต่าง (เพลงยังเล่นต่อ)</button>';
+  d.id = 'musicFrameBox';
   document.body.appendChild(d);
-  $('#musicList').innerHTML = MUSIC.map((m, i) => `<button data-mi="${i}">${m.n}</button>`).join('');
-  $('#musicVol').value = music.vol;
 })();
-function musicVolume() {
-  const f = $('#musicFrameBox iframe');
-  if (!f || !f.contentWindow) return;
-  try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [music.vol] }), '*'); } catch (e) { /* noop */ }
+function musicSectionHTML() {
+  const list = MUSIC.map((m, i) => `<button data-mi="${i}" class="${i === music.cur ? 'on' : ''}">${i === music.cur ? `<span class="mq"><span>🔊 กำลังเล่น · ${m.n} · 🔊 กำลังเล่น · ${m.n}</span></span>` : m.n}</button>`).join('');
+  return `<div class="msec"><h4>🎵 ฟังเพลงสด (Live)</h4><div class="mst" id="musicList">${list}</div>
+    <div class="mrow"><span>🔈</span><input type="range" id="musicVol" min="0" max="100" step="5" value="${music.vol}" aria-label="ระดับเสียงเพลงสด"><button class="b sm ghost" id="musicStop">⏹ หยุด</button></div>
+    <p class="tip" style="font-size:12px;color:var(--mute);margin:4px 0 0">เล่นเฉพาะเครื่องคุณ · แนะนำให้ใส่หูฟัง ไม่งั้นเสียงเพลงจะเข้าไมค์ · iPhone จะหยุดเมื่อล็อกจอ</p></div>`;
 }
 function musicCmd(func, args) {
   const f = $('#musicFrameBox iframe');
   if (!f || !f.contentWindow) return;
   try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: args || [] }), '*'); } catch (e) { /* noop */ }
 }
+function musicVolume() { musicCmd('setVolume', [music.vol]); }
 function musicPlay(i) {
-  music.cur = i;
+  music.cur = i; music.state = -2; music.t = Date.now();
   const box = $('#musicFrameBox');
-  box.innerHTML = `<iframe src="https://www.youtube.com/embed/${MUSIC[i].id}?autoplay=1&playsinline=1&enablejsapi=1&mute=1&rel=0&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="เพลงสด"></iframe>`;
-  $('#musicUnmute').style.display = 'block';   // iPhone ไม่ยอมให้เล่นมีเสียงเอง: เริ่มแบบปิดเสียงก่อน แล้วให้แตะเพื่อเปิดเสียง
-  const kick = () => { musicCmd('playVideo'); musicVolume(); };
-  box.firstChild.onload = () => { kick(); setTimeout(kick, 800); setTimeout(kick, 2000); };
-  musicMark();
+  box.classList.remove('show');
+  // สร้างตัวเล่นทันทีในจังหวะที่ผู้ใช้แตะ (iPhone จึงยอมให้เล่นแบบมีเสียงเอง)
+  box.innerHTML = `<iframe src="https://www.youtube.com/embed/${MUSIC[i].id}?autoplay=1&playsinline=1&enablejsapi=1&rel=0&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="เพลงสด"></iframe>`;
+  const kick = () => { try { box.firstChild.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) { /* noop */ } musicCmd('playVideo'); musicVolume(); };
+  box.firstChild.onload = () => { kick(); setTimeout(kick, 700); setTimeout(kick, 1800); };
+  // ถ้าอีก 4 วิยังไม่เล่น (iPhone บล็อก) ให้โชว์ตัวเล่นเล็กๆ ให้แตะเล่นเอง
+  setTimeout(() => { if (music.cur === i && !(music.state === 1 || music.state === 3)) box.classList.add('show'); }, 4000);
+  musicRefresh();
 }
-function musicMark() { document.querySelectorAll('#musicList button').forEach((b) => b.classList.toggle('on', +b.dataset.mi === music.cur)); }
+function musicRefresh() { const l = $('#musicList'); if (l) { const t = document.createElement('div'); t.innerHTML = musicSectionHTML(); l.innerHTML = t.querySelector('#musicList').innerHTML; } }
+window.addEventListener('message', (e) => {
+  if (!/youtube\.com$/.test(new URL(e.origin).hostname)) return;
+  let d = e.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
+  if (!d) return;
+  const st = d.event === 'onStateChange' ? d.info : d.event === 'infoDelivery' && d.info && typeof d.info.playerState === 'number' ? d.info.playerState : null;
+  if (st === null || st === undefined) return;
+  music.state = st;
+  if (st === 1) { $('#musicFrameBox').classList.remove('show'); musicVolume(); }
+});
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-music]')) { $('#musicSheet').classList.add('on'); return; }
   const b = e.target.closest('#musicList button');
   if (b) { musicPlay(+b.dataset.mi); return; }
-  if (e.target.closest('#musicUnmute')) { musicCmd('unMute'); musicVolume(); musicCmd('playVideo'); $('#musicUnmute').style.display = 'none'; return; }
-  if (e.target.closest('#musicStop')) { $('#musicFrameBox').innerHTML = ''; $('#musicUnmute').style.display = 'none'; music.cur = -1; musicMark(); return; }
-  if (e.target.closest('#musicClose')) { $('#musicSheet').classList.remove('on'); return; }
-  if ($('#musicSheet').classList.contains('on') && !e.target.closest('#musicSheet')) $('#musicSheet').classList.remove('on');
+  if (e.target.closest('#musicStop')) { const bx = $('#musicFrameBox'); bx.innerHTML = ''; bx.classList.remove('show'); music.cur = -1; musicRefresh(); return; }
 });
-$('#musicVol').oninput = (e) => { music.vol = +e.target.value; musicVolume(); try { localStorage.setItem('musicVol', String(music.vol)); } catch (x) { /* noop */ } };
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'musicVol') { music.vol = +e.target.value; musicVolume(); try { localStorage.setItem('musicVol', String(music.vol)); } catch (x) { /* noop */ } }
+});
 
 let rejoining = false;
 async function rejoinVoice() {
@@ -2952,6 +2969,7 @@ function pickHTML(key, label, list) {
 function openSnd() {
   $('#sndBox').innerHTML = `<h3>🔊 ตั้งค่าเสียง</h3>${sndRowHTML('bgm', '🎵', 'เพลงพื้นหลัง')}${sndRowHTML('sfx', '🔔', 'เสียงเอฟเฟกต์')}${sndRowHTML('turn', '⏰', 'เสียงเตือนถึงตา')}${sndRowHTML('voice', '🎙️', 'เสียงไมค์เพื่อน')}
     <p class="tip" style="font-size:12px;color:var(--mute);margin:8px 0 0">iPhone: ถ้าไม่มีเสียง ลองปิดโหมดเงียบ (สวิตช์ข้างเครื่อง) และเพิ่มระดับเสียงเครื่อง</p>
+    ${musicSectionHTML()}
     <button class="b gold full" id="sndClose" style="margin-top:12px">ตกลง</button>`;
   $('#sndModal').classList.add('on');
   $('#sndClose').onclick = () => $('#sndModal').classList.remove('on');
