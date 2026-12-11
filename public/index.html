@@ -1989,6 +1989,13 @@ function layoutBets() {
         if (free(box)) { best = { cx, cy, box }; break scan; }
       }
     }
+    if (!best && R) {
+      const t1 = R.tp + exitT(R.dx, R.dy, w, h) + 1;
+      for (let r = 0; r <= 120 && !best; r += 4) for (let a = 0; a < 360; a += 20) {
+        const cx = R.cx + R.dx * t1 + Math.cos(a * Math.PI / 180) * r, cy = R.cy + R.dy * t1 + Math.sin(a * Math.PI / 180) * r, box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
+        if (free(box)) { best = { cx, cy, box }; break; }
+      }
+    }
     if (!best) best = { cx: px, cy: py, box: { l: px - w / 2, t: py - h / 2, r: px + w / 2, b: py + h / 2 } };
     put(b, best); pileBox[pid] = best.box; pileCenter[pid] = { x: best.cx, y: best.cy, R };
   });
@@ -2008,10 +2015,17 @@ function layoutBets() {
         const side = (pc ? (pileBox[pid].r - pileBox[pid].l) / 2 : (R.pr.r - R.pr.l) / 2) + w / 2 + 1 + k;
         cands.push([nx * side, ny * side], [-nx * side, -ny * side]);
       }
+      for (let r = 6; r <= 130; r += 4) for (let a = 0; a < 360; a += 20) cands.push([Math.cos(a * Math.PI / 180) * r, Math.sin(a * Math.PI / 180) * r]); // ไม่ว่างเลย: ค้นหาวนรอบกองชิปแทน ไม่ทับกล่องโปรไฟล์
+      let least = null;
       for (const [ox, oy] of cands) {
         const cx = bx + ox, cy = by + oy, box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
         if (free(box)) { best = { cx, cy, box }; break; }
+        if (box.l >= 2 && box.t >= 2 && box.r <= wr.width - 2 && box.b <= wr.height - 2) {
+          const ov = obs.concat(placed).reduce((m, o) => m + Math.max(0, Math.min(box.r, o.r) - Math.max(box.l, o.l)) * Math.max(0, Math.min(box.b, o.b) - Math.max(box.t, o.t)), 0);
+          if (!least || ov < least.ov) least = { cx, cy, box, ov };
+        }
       }
+      if (!best && least) best = least; // ยังไม่มีที่ว่าง: เลือกจุดที่ทับน้อยที่สุด
     }
     if (!best) {
       const ab = anc || { l: tcx - 20, t: tcy - 20, r: tcx + 20, b: tcy + 20 };
@@ -2224,7 +2238,7 @@ async function showHandLog(r, back) {
     try { const d = await (await fetch('/api/handlog?code=' + encodeURIComponent(session.code) + '&token=' + encodeURIComponent(session.token))).json(); if (d && d.hands) { hands = d.hands; saveHandLog(r, hands); } } catch (e) { /* */ }
   }
   const body = hands && hands.length ? `<div class="hcards hlist">${hands.map((x) => actsHTML(x) + handCardHTML(x)).join('')}</div>` : '<p class="hint">ไม่มีบันทึกแฮนด์ของเกมนี้ (เกมที่เล่นก่อนอัปเดตนี้ หรือบันทึกในเครื่องนี้หายไป)</p>';
-  $('#resBox').innerHTML = `<h3>📜 บันทึกแฮนด์ · ห้อง ${esc(r.code || '')}</h3><div class="sub" style="margin:-4px 0 8px">${hands ? hands.length + ' ตา' : ''}</div>${body}<div class="row" style="margin-top:14px"><button class="b ghost" id="hlBack">← กลับ</button><button class="b gold" id="hlClose">ปิด</button></div>`;
+  $('#resBox').innerHTML = `<h3>📜 บันทึกประวัติแฮนด์ · ห้อง ${esc(r.code || '')}</h3><div class="sub" style="margin:-4px 0 8px">${hands ? hands.length + ' ตา' : ''}</div>${body}<div class="row" style="margin-top:14px"><button class="b ghost" id="hlBack">← กลับ</button><button class="b gold" id="hlClose">ปิด</button></div>`;
   $('#resModal').classList.add('on');
   $('#hlBack').onclick = back; $('#hlClose').onclick = () => $('#resModal').classList.remove('on');
   $('#resBox').scrollTop = 0;
@@ -2255,7 +2269,7 @@ function showResult(r, canClose) {
   r = { code: state && state.code, ...r };
   if (!r.chart && state && state.chart) { const nm = {}; state.players.forEach((p) => { nm[p.id] = p.name; }); r.chart = { ...state.chart, names: state.chart.ids.map((id) => nm[id] || '?') }; }
   const me = state && state.players.find((p) => p.id === (state.you && state.you.id));
-  $('#resBox').innerHTML = resultHTML(r, me ? me.name : (ls('pp_name') || '')) + (r.hasLog ? '<button class="b green full" id="resHL" style="margin-top:12px">📜 ดูบันทึกแฮนด์ทุกตา</button>' : '') + `<div class="row" style="margin-top:14px"><button class="b ghost" id="resClose">ปิด</button><button class="b gold" id="resLeave">ออกจากห้อง</button></div>`;
+  $('#resBox').innerHTML = resultHTML(r, me ? me.name : (ls('pp_name') || '')) + (r.hasLog ? '<button class="b green full" id="resHL" style="margin-top:12px">📜 บันทึกประวัติแฮนด์</button>' : '') + `<div class="row" style="margin-top:14px"><button class="b ghost" id="resClose">ปิด</button><button class="b gold" id="resLeave">ออกจากห้อง</button></div>`;
   $('#resModal').classList.add('on');
   $('#resClose').onclick = () => $('#resModal').classList.remove('on');
   if ($('#resHL')) $('#resHL').onclick = () => showHandLog(r, () => showResult(r, canClose));
@@ -2281,7 +2295,7 @@ function showHist() {
     el.onclick = () => {
       const r = list[Number(el.dataset.i)];
       const detail = () => {
-        $('#resBox').innerHTML = resultHTML(r, r.myName) + '<button class="b green full" id="resHL" style="margin-top:12px">📜 ดูบันทึกแฮนด์ทุกตา</button><div class="row" style="margin-top:10px"><button class="b ghost" id="resBack">← กลับ</button><button class="b gold" id="resClose2">ปิด</button></div>';
+        $('#resBox').innerHTML = resultHTML(r, r.myName) + '<button class="b green full" id="resHL" style="margin-top:12px">📜 บันทึกประวัติแฮนด์</button><div class="row" style="margin-top:10px"><button class="b ghost" id="resBack">← กลับ</button><button class="b gold" id="resClose2">ปิด</button></div>';
         $('#resBack').onclick = showHist;
         $('#resHL').onclick = () => showHandLog(r, detail);
         $('#resClose2').onclick = () => $('#resModal').classList.remove('on');

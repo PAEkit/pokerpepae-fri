@@ -30,9 +30,21 @@ function createRoom(settings) {
   const code = newCode();
   const room = new Room(code, settings);
   const entry = { room, clients: new Set() };
-  room.on('change', () => broadcast(entry));
+  room.on('change', () => {
+    broadcast(entry);
+    if (room.botsOnly()) setImmediate(() => closeRoom(code)); // ห้องที่เหลือแต่บอท ไม่มีผู้เล่นจริง = ปิดห้อง
+  });
   rooms.set(code, entry);
   return entry;
+}
+
+function closeRoom(code) {
+  const e = rooms.get(code);
+  if (!e) return;
+  rooms.delete(code);
+  for (const c of e.clients) { try { c.res.end(); } catch (err) { /* noop */ } }
+  e.clients.clear();
+  e.room.destroy();
 }
 
 function broadcast(entry) {

@@ -841,6 +841,32 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
     r.destroy();
     console.log('✓ tournament full hand log');
   }
+  { // ผู้ชม/ผู้ตกรอบ นั่งที่นั่งสุ่มอัตโนมัติ (ทัวร์นาเมนต์) + botsOnly
+    const r = new Room('AS', { tournament: true, freezeout: true, buyIn: 100, turnTime: 0 }, {});
+    r.addPlayer('A'); r.addPlayer('B');
+    const sp = [1, 2, 3].map((i) => r.addSpectator('S' + i));
+    assert(sp.every((x) => x.chair >= 0 && x.chair <= 6), 'ผู้ชมได้ที่นั่ง');
+    assert.strictEqual(new Set(sp.map((x) => x.chair)).size, 3, 'ไม่ซ้ำกัน');
+    const q = r.players[1]; r.tourEliminate([q], 'test');
+    assert(q.chair >= 0 && !sp.some((x) => x.chair === q.chair), 'ผู้ตกรอบได้ที่นั่งว่าง');
+    r.destroy();
+    const n = new Room('NM', {}, {}); n.addPlayer('H'); assert(n.addSpectator('Z').chair === null, 'โหมดปกติไม่จัดที่นั่ง');
+    const h = n.players[0]; const b = n.addBot(h); assert(!n.botsOnly()); n.leave(h); assert(n.botsOnly()); n.destroy();
+    console.log('✓ auto seat + bots-only');
+  }
+  { // บอทจั่วไพ่สลับที่นั่งเอง
+    const r = new Room('BS', { startChips: 1000, sb: 5, bb: 10, turnTime: 0 }, { shuffleEvery: 1, shufRevealDelay: 5, shufPickTimeout: 5000, nextHandDelay: 1e9, runoutDelay: 0, runoutFirstDelay: 0, resumeDelay: 0, botMin: 0, botMax: 10 });
+    const h = r.addPlayer('H'); r.addBot(h); r.addBot(h);
+    r.start(h);
+    for (let i = 0; i < 40 && r.phase === 'hand'; i++) { const q = r.players[r.toActIdx]; if (!q) break; const o = r.optionsFor(q); if (q.isBot) r.botAct(q); else r.act(q, { type: o.canCheck ? 'check' : 'call' }); }
+    r.startHand();
+    assert.strictEqual(r.phase, 'shuffle');
+    r.pickShuffle(h, 0);
+    await new Promise((ok) => setTimeout(ok, 200));
+    assert(r.shuf === null || r.phase !== 'shuffle' || r.shuf.revealed, 'บอทจั่วครบแล้วสลับต่อ');
+    r.destroy();
+    console.log('✓ bots pick shuffle cards');
+  }
   console.log('ALL PASSED');
   process.exit(0);
 })();
