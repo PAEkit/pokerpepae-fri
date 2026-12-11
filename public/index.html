@@ -637,6 +637,11 @@ html,body,*{touch-action:manipulation}
 @keyframes mqs{to{transform:translateX(-100%)}}
 .msec .mrow{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .msec input[type=range]{flex:1;accent-color:var(--gold);height:30px}
+.acard{margin:8px 0 4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04);font-size:12px}
+.acard .ah{font-weight:700;color:var(--gold,#f4c95d);margin-bottom:2px}
+.acard .as{opacity:.7;font-size:11px;margin-bottom:4px}
+.acard .ag{margin-top:4px}.acard .ag b{font-size:11px;color:#8fd3ff}.acard .ag p{margin:1px 0 1px 8px}
+.hlist{max-height:62vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -1314,7 +1319,8 @@ function renderLobby() {
   $('#lbCode').textContent = s.code;
   $('#lbCount').textContent = s.players.length;
   $('#lbPlayers').innerHTML = s.players.map((p) =>
-    `<li><span class="dot ${p.connected ? '' : 'off'}"></span><span class="grow">${esc(p.name)}${p.id === s.you.id ? ' (คุณ)' : ''}</span>${p.isHost ? '<span class="tag">เจ้าของห้อง</span>' : ''}${me.isHost && p.id !== me.id ? `<button class="b sm ghost" data-kick="${p.id}">เชิญออก</button>` : ''}</li>`).join('');
+    `<li><span class="dot ${p.connected ? '' : 'off'}"></span><span class="grow">${esc(p.name)}${p.id === s.you.id ? ' (คุณ)' : ''}</span>${p.isHost ? '<span class="tag">เจ้าของห้อง</span>' : ''}${me.isHost && p.id !== me.id ? `<button class="b sm ghost" data-kick="${p.id}"${p.isBot ? ' data-bot="1"' : ''}>${p.isBot ? 'เอาบอทออก' : 'เชิญออก'}</button>` : ''}</li>`).join('') +
+    (me.isHost && !s.tourney ? `<li><button class="b sm green full" id="lbAddBot"${s.players.length >= 9 ? ' disabled' : ''}>🤖 เพิ่มบอท</button></li>` : '');
   $('#lbInfo').textContent = (s.settings.game === 'omaha' ? '♠ OMAHA · ' : '') + (s.tourney ? (s.tourney.freezeout ? `🔥 Freezeout · บายอิน ${fmt(s.tourney.buyIn)}฿ · ` : `🏆 ทัวร์นาเมนต์ · บายอิน ${fmt(s.tourney.buyIn)}฿ · `) : '') + `ชิปเริ่มต้น ${fmt(s.settings.startChips)} · บลายด์ ${s.settings.sb}/${s.settings.bb}` + (s.tourney ? ` (x2 ทุก ${s.tourney.every} ตา)` : '') + ' · ' + (s.settings.turnTime ? `${s.settings.turnTime} วินาที/ตา` : 'ไม่จำกัดเวลา');
   { const c = $('#lbChat'), stick = c.scrollTop + c.clientHeight >= c.scrollHeight - 40;
     c.innerHTML = s.chat.length ? s.chat.map((m) => `<div class="m"><b>${esc(m.name)}</b> ${msgHTML(m.text, m.id)}</div>`).join('') : '<p class="hint">ยังไม่มีข้อความ ทักทายเพื่อนๆ ได้เลย</p>';
@@ -1329,8 +1335,11 @@ function renderLobby() {
   $('#lbWait').textContent = spec ? '👁 คุณกำลังดูอยู่ (ดูได้อย่างเดียว)' : me.isHost ? (s.players.length < 2 ? 'รอเพื่อนเข้าห้องอย่างน้อย 1 คน' : '') : 'รอเจ้าของห้องกดเริ่มเกม…';
 }
 $('#lbPlayers').onclick = (e) => {
+  if (e.target.id === 'lbAddBot') { api('addbot', session).catch(() => {}); return; }
   const id = e.target.dataset && e.target.dataset.kick;
-  if (id && confirm('เชิญคนนี้ออกจากห้อง?')) api('kick', { ...session, target: id }).catch(() => {});
+  if (!id) return;
+  if (e.target.dataset.bot) api('removebot', { ...session, target: id }).catch(() => {});
+  else if (confirm('เชิญคนนี้ออกจากห้อง?')) api('kick', { ...session, target: id }).catch(() => {});
 };
 $('#btnStart').onclick = () => api('start', session).catch(() => {});
 $('#btnLeaveLobby').onclick = leaveRoom;
@@ -2176,6 +2185,50 @@ $('#lbChatText').addEventListener('keydown', (e) => { if (e.key === 'Enter') sen
 })();
 
 // ---------- ผลทัวร์นาเมนต์ / ประวัติ ----------
+// การ์ดสรุปแต่ละตา (ใช้ทั้งแท็บประวัติในห้อง และหน้าบันทึกแฮนด์ของทัวร์นาเมนต์)
+function handCardHTML(x) {
+  const hc = (c) => cardEl(c, '', '--cw:26px');
+  const opp = (o) => `<span class="op"><span class="hcs">${o.hole.map(hc).join('')}</span><small>${esc(o.name)} · ${esc(o.handName || '')}</small></span>`;
+  const hue = (x.h * 53) % 360;
+  const ws = x.winners.map((w) => `<div class="hw"><div class="hwt"><b>🏆 ${esc(w.name)}</b><span class="pf ${w.profit >= 0 ? 'up' : 'dn'}">กำไร ${w.profit > 0 ? '+' : ''}${fmt(w.profit)}฿</span></div>
+    <div class="hwd">${w.handName ? esc(w.handName) : (x.showdown ? '' : 'ทุกคนโฟลด์')}${w.won !== w.profit ? ` · ได้พ็อต ${fmt(w.won)}฿` : ''}</div>
+    ${w.hole ? `<div class="hrow"><span class="hl">ไพ่ในมือ</span><span class="hcs">${w.hole.map(hc).join('')}</span>${(x.others || []).length === 1 && x.winners.length === 1 ? opp(x.others[0]) : ''}</div>` : ''}</div>`).join('') + ((x.others || []).length && !(x.others.length === 1 && x.winners.length === 1) ? `<div class="hrow ops"><span class="hl">คู่แข่งที่เปิดสู้</span>${x.others.map(opp).join('')}</div>` : '');
+  return `<div class="hcard" style="--hc:${hue}"><div class="hh">ตาที่ ${x.h}</div>
+    <div class="hrow"><span class="hl">ไพ่กลาง</span><span class="hcs">${x.board.length ? x.board.map(hc).join('') : '<i class="hint">ไม่ได้เปิดไพ่กลาง</i>'}</span></div>${ws}</div>`;
+}
+// บันทึก action ทุกตาของทัวร์นาเมนต์: กล่อง action → กล่องสรุป เรียงตั้งแต่ตาที่ 1
+const STREET_TH = { preflop: 'พรีฟลอป', flop: 'ฟลอป', turn: 'เทิร์น', river: 'ริเวอร์' };
+function actsHTML(x) {
+  const groups = []; 
+  for (const a of x.acts || []) {
+    if (/^— ตาที่/.test(a.t)) continue;
+    let g = groups[groups.length - 1];
+    if (!g || g.s !== a.s) { g = { s: a.s, l: [] }; groups.push(g); }
+    g.l.push(a.t);
+  }
+  const seats = (x.seats || []).map((q) => `${esc(q.name)} ${fmt(q.chips)}`).join(' · ');
+  return `<div class="acard"><div class="ah">ตาที่ ${x.h} · บลายด์ ${fmt(x.sb)}/${fmt(x.bb)}</div>${seats ? `<div class="as">${seats}</div>` : ''}${groups.map((g) => `<div class="ag"><b>${STREET_TH[g.s] || g.s}</b>${g.l.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`).join('')}</div>`;
+}
+const hlKey = (r) => 'pp_tour_hl_' + (r.code || '') + '_' + (r.startedAt || 0);
+function saveHandLog(r, hands) {
+  try {
+    ls(hlKey(r), JSON.stringify(hands));
+    const keys = loadHist().map((x) => hlKey(x));
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('pp_tour_hl_') && !keys.includes(k)) { localStorage.removeItem(k); i--; } }
+  } catch (e) { /* พื้นที่เต็ม ไม่เป็นไร */ }
+}
+async function showHandLog(r, back) {
+  let hands = null;
+  try { hands = JSON.parse(ls(hlKey(r)) || 'null'); } catch (e) { /* */ }
+  if (!hands && session && state && state.code === r.code) {
+    try { const d = await (await fetch('/api/handlog?code=' + encodeURIComponent(session.code) + '&token=' + encodeURIComponent(session.token))).json(); if (d && d.hands) { hands = d.hands; saveHandLog(r, hands); } } catch (e) { /* */ }
+  }
+  const body = hands && hands.length ? `<div class="hcards hlist">${hands.map((x) => actsHTML(x) + handCardHTML(x)).join('')}</div>` : '<p class="hint">ไม่มีบันทึกแฮนด์ของเกมนี้ (เกมที่เล่นก่อนอัปเดตนี้ หรือบันทึกในเครื่องนี้หายไป)</p>';
+  $('#resBox').innerHTML = `<h3>📜 บันทึกแฮนด์ · ห้อง ${esc(r.code || '')}</h3><div class="sub" style="margin:-4px 0 8px">${hands ? hands.length + ' ตา' : ''}</div>${body}<div class="row" style="margin-top:14px"><button class="b ghost" id="hlBack">← กลับ</button><button class="b gold" id="hlClose">ปิด</button></div>`;
+  $('#resModal').classList.add('on');
+  $('#hlBack').onclick = back; $('#hlClose').onclick = () => $('#resModal').classList.remove('on');
+  $('#resBox').scrollTop = 0;
+}
 const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
 const dt = (ms) => { try { return new Date(ms).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return String(ms); } };
 function resultHTML(r, meName) {
@@ -2202,9 +2255,10 @@ function showResult(r, canClose) {
   r = { code: state && state.code, ...r };
   if (!r.chart && state && state.chart) { const nm = {}; state.players.forEach((p) => { nm[p.id] = p.name; }); r.chart = { ...state.chart, names: state.chart.ids.map((id) => nm[id] || '?') }; }
   const me = state && state.players.find((p) => p.id === (state.you && state.you.id));
-  $('#resBox').innerHTML = resultHTML(r, me ? me.name : (ls('pp_name') || '')) + `<div class="row" style="margin-top:14px"><button class="b ghost" id="resClose">ปิด</button><button class="b gold" id="resLeave">ออกจากห้อง</button></div>`;
+  $('#resBox').innerHTML = resultHTML(r, me ? me.name : (ls('pp_name') || '')) + (r.hasLog ? '<button class="b green full" id="resHL" style="margin-top:12px">📜 ดูบันทึกแฮนด์ทุกตา</button>' : '') + `<div class="row" style="margin-top:14px"><button class="b ghost" id="resClose">ปิด</button><button class="b gold" id="resLeave">ออกจากห้อง</button></div>`;
   $('#resModal').classList.add('on');
   $('#resClose').onclick = () => $('#resModal').classList.remove('on');
+  if ($('#resHL')) $('#resHL').onclick = () => showHandLog(r, () => showResult(r, canClose));
   $('#resLeave').onclick = async () => { $('#resModal').classList.remove('on'); try { await api('leave', session); } catch (e) { /* ไม่เป็นไร */ } dropSession(); };
 }
 function loadHist() { try { return JSON.parse(ls('pp_tour_hist') || '[]'); } catch (e) { return []; } }
@@ -2226,9 +2280,13 @@ function showHist() {
   $('#resBox').querySelectorAll('.hrec').forEach((el) => {
     el.onclick = () => {
       const r = list[Number(el.dataset.i)];
-      $('#resBox').innerHTML = resultHTML(r, r.myName) + '<div class="row" style="margin-top:14px"><button class="b ghost" id="resBack">← กลับ</button><button class="b gold" id="resClose2">ปิด</button></div>';
-      $('#resBack').onclick = showHist;
-      $('#resClose2').onclick = () => $('#resModal').classList.remove('on');
+      const detail = () => {
+        $('#resBox').innerHTML = resultHTML(r, r.myName) + '<button class="b green full" id="resHL" style="margin-top:12px">📜 ดูบันทึกแฮนด์ทุกตา</button><div class="row" style="margin-top:10px"><button class="b ghost" id="resBack">← กลับ</button><button class="b gold" id="resClose2">ปิด</button></div>';
+        $('#resBack').onclick = showHist;
+        $('#resHL').onclick = () => showHandLog(r, detail);
+        $('#resClose2').onclick = () => $('#resModal').classList.remove('on');
+      };
+      detail(); return;
     };
   });
 }
@@ -2246,6 +2304,7 @@ function checkTourResult(s) {
   const chart = s.chart ? { ...s.chart, names: s.chart.ids.map((id) => nm[id] || '?') } : null;
   const full = { ...r, code: s.code, chart };
   saveHist({ ...r, chart }, s.code, me ? me.name : (ls('pp_name') || ''));
+  if (r.hasLog && session) fetch('/api/handlog?code=' + encodeURIComponent(session.code) + '&token=' + encodeURIComponent(session.token)).then((x) => x.json()).then((d) => { if (d && d.hands) saveHandLog({ code: s.code, startedAt: r.startedAt }, d.hands); }).catch(() => {});
   sfx('win');
   showResult(full, true);
 }
@@ -2335,16 +2394,7 @@ function renderDrawer() {
   if (drawerTab === 'chat') {
     body.innerHTML = '<div class="chatl">' + (s.chat.length ? s.chat.map((m) => `<div class="m"><b>${esc(m.name)}</b> ${msgHTML(m.text, m.id)}</div>`).join('') : '<p class="hint">ยังไม่มีข้อความ ลองส่งอิโมจิหรือสติกเกอร์ดูสิ</p>') + '</div>';
   } else if (drawerTab === 'log') {
-    const hc = (c) => cardEl(c, '', '--cw:26px');
-    const opp = (o) => `<span class="op"><span class="hcs">${o.hole.map(hc).join('')}</span><small>${esc(o.name)} · ${esc(o.handName || '')}</small></span>`;
-    const cards = (s.hands || []).slice().reverse().map((x) => {
-      const hue = (x.h * 53) % 360;
-      const ws = x.winners.map((w) => `<div class="hw"><div class="hwt"><b>🏆 ${esc(w.name)}</b><span class="pf ${w.profit >= 0 ? 'up' : 'dn'}">กำไร ${w.profit > 0 ? '+' : ''}${fmt(w.profit)}฿</span></div>
-        <div class="hwd">${w.handName ? esc(w.handName) : (x.showdown ? '' : 'ทุกคนโฟลด์')}${w.won !== w.profit ? ` · ได้พ็อต ${fmt(w.won)}฿` : ''}</div>
-        ${w.hole ? `<div class="hrow"><span class="hl">ไพ่ในมือ</span><span class="hcs">${w.hole.map(hc).join('')}</span>${(x.others || []).length === 1 && x.winners.length === 1 ? opp(x.others[0]) : ''}</div>` : ''}</div>`).join('') + ((x.others || []).length && !(x.others.length === 1 && x.winners.length === 1) ? `<div class="hrow ops"><span class="hl">คู่แข่งที่เปิดสู้</span>${x.others.map(opp).join('')}</div>` : '');
-      return `<div class="hcard" style="--hc:${hue}"><div class="hh">ตาที่ ${x.h}</div>
-        <div class="hrow"><span class="hl">ไพ่กลาง</span><span class="hcs">${x.board.length ? x.board.map(hc).join('') : '<i class="hint">ไม่ได้เปิดไพ่กลาง</i>'}</span></div>${ws}</div>`;
-    }).join('');
+    const cards = (s.hands || []).slice().reverse().map(handCardHTML).join('');
     body.innerHTML = (cards ? '<div class="hcards">' + cards + '</div>' : '') + '<div class="logl">' + s.log.slice().reverse().map((l) => `<p>${esc(l)}</p>`).join('') + '</div>';
   } else if (drawerTab === 'coin') {
     const buyIn = s.settings.startChips;
@@ -2367,13 +2417,14 @@ function renderDrawer() {
     if ($('#dRes')) $('#dRes').onclick = () => showResult(s.tourney.result, true);
   } else {
     body.innerHTML = `<button class="b ghost full" id="dShare">🔗 ส่งลิงก์เชิญเพื่อน (รหัส ${esc(s.code)})</button>
-      <ul class="plist" style="margin-top:10px">${s.players.map((p) => `<li><span class="dot ${p.connected ? '' : 'off'}"></span><span class="grow">${esc(p.name)} · ${fmt(p.chips)}</span>${p.isHost ? '<span class="tag">เจ้าของห้อง</span>' : ''}${me.isHost && p.id !== me.id ? `<button class="b sm ghost" data-kick="${p.id}">เชิญออก</button>` : ''}</li>`).join('')}${((s.tourney && s.tourney.roster) || []).filter((r) => r.left && !s.players.some((p) => p.id === r.id)).map((r) => `<li style="opacity:.7"><span class="dot off"></span><span class="grow">${esc(r.name)} <i>(ออกจากห้องแล้ว · อันดับ ${r.place})</i></span>${me.isHost ? `<button class="b sm ghost" data-kick="${r.id}">เชิญออก</button>` : ''}</li>`).join('')}</ul>
+      <ul class="plist" style="margin-top:10px">${s.players.map((p) => `<li><span class="dot ${p.connected ? '' : 'off'}"></span><span class="grow">${esc(p.name)} · ${fmt(p.chips)}</span>${p.isHost ? '<span class="tag">เจ้าของห้อง</span>' : ''}${me.isHost && p.id !== me.id ? `<button class="b sm ghost" data-kick="${p.id}"${p.isBot ? ' data-bot="1"' : ''}>${p.isBot ? 'เอาบอทออก' : 'เชิญออก'}</button>` : ''}</li>`).join('')}${me.isHost && !s.tourney ? `<li><button class="b sm green full" id="dAddBot"${s.players.length >= 9 ? ' disabled' : ''}>🤖 เพิ่มบอท</button></li>` : ''}${((s.tourney && s.tourney.roster) || []).filter((r) => r.left && !s.players.some((p) => p.id === r.id)).map((r) => `<li style="opacity:.7"><span class="dot off"></span><span class="grow">${esc(r.name)} <i>(ออกจากห้องแล้ว · อันดับ ${r.place})</i></span>${me.isHost ? `<button class="b sm ghost" data-kick="${r.id}">เชิญออก</button>` : ''}</li>`).join('')}</ul>
       ${(s.specList || []).length ? `<div class="vbox"><h4>👁 ผู้ชมที่กำลังดูอยู่ (${s.specList.length})</h4>${s.specList.map((x) => `<div class="vr"><span class="dot ${x.online ? '' : 'off'}"></span><span class="grow">${esc(x.name)}${x.id === s.you.id ? ' (คุณ)' : ''}</span>${x.voice ? `<span>${micIcon(x.voice, x.muted)}</span>` : ''}</div>`).join('')}</div>` : ''}
       ${voiceBoxHTML(s)}
 `;
     bindVoiceBox(body);
     $('#dShare').onclick = share;
-    body.querySelectorAll('[data-kick]').forEach((b) => { b.onclick = () => { if (confirm('เชิญคนนี้ออกจากห้อง?')) api('kick', { ...session, target: b.dataset.kick }).catch(() => {}); }; });
+    body.querySelectorAll('[data-kick]').forEach((b) => { b.onclick = () => { if (b.dataset.bot) api('removebot', { ...session, target: b.dataset.kick }).catch(() => {}); else if (confirm('เชิญคนนี้ออกจากห้อง?')) api('kick', { ...session, target: b.dataset.kick }).catch(() => {}); }; });
+    const ab = $('#dAddBot'); if (ab) ab.onclick = () => api('addbot', session).catch(() => {});
   }
   if (drawerTab === 'chat') body.scrollTop = body.scrollHeight;
 }

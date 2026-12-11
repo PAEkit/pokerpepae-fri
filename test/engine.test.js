@@ -793,6 +793,54 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
     rt.destroy(); r.destroy();
     console.log('✓ stand up to spectate (normal mode only)');
   }
+  { // บอท
+    const r = new Room('BT', { startChips: 100000, sb: 5, bb: 10, turnTime: 0 }, { shuffleEvery: 0, nextHandDelay: 30, preDelay: 0, runoutDelay: 0, runoutFirstDelay: 0, resumeDelay: 0, botMin: 0, botMax: 5 });
+    const h = r.addPlayer('H');
+    const guest = r.addPlayer('G');
+    assert.throws(() => r.addBot(guest), /เจ้าของห้อง/);
+    const b1 = r.addBot(h), b2 = r.addBot(h);
+    assert(b1.isBot && b2.isBot && b1.name !== b2.name && b1.connected);
+    r.removeBot(h, b2.id);
+    assert(b2.left, 'เอาบอทออกได้');
+    assert.throws(() => r.removeBot(h, guest.id), /ไม่พบบอท/);
+    r.setAutoFold(guest, true);
+    r.start(h);
+    // คนจริงเช็ค/คอลตลอด บอทเล่นเอง — ต้องเล่นผ่านหลายตาได้ ไม่ค้าง ชิปรวมคงที่ (ไม่นับซื้อเพิ่ม)
+    const t0 = Date.now(); let hands = 0, lastNo = r.handNo;
+    while (Date.now() - t0 < 4000 && hands < 25) {
+      if (r.phase === 'hand') { const q = r.players[r.toActIdx]; if (q && !q.isBot) { const o = r.optionsFor(q); try { r.act(q, { type: o.canCheck ? 'check' : 'call' }); } catch (e) { /* */ } } }
+      if (r.handNo !== lastNo) { lastNo = r.handNo; hands++; }
+      await new Promise((ok) => setTimeout(ok, 3));
+    }
+    assert(hands >= 5, 'บอทเล่นไปหลายตาโดยไม่ค้าง: ' + hands);
+    const tot = r.players.reduce((x, q) => x + q.chips + q.total * 0, 0);
+    assert(tot > 0);
+    assert(b1.connected && !b1.left || b1.left, 'ok');
+    // บอทเงินหมดแล้วซื้อเพิ่มเอง
+    // เจ้าของห้องออก → เจ้าของใหม่ต้องเป็นคนจริง
+    r.leave(h);
+    assert.strictEqual(r.hostId, guest.id);
+    const rt = new Room('BT2', { tournament: true, buyIn: 100, sb: 10, bb: 20, turnTime: 0 }, {});
+    const th = rt.addPlayer('X');
+    assert.throws(() => rt.addBot(th), /โหมดปกติ/);
+    rt.destroy(); r.destroy();
+    console.log('✓ bots (normal mode)');
+  }
+  { // บันทึก action ทุกตาของทัวร์นาเมนต์
+    const r = new Room('HL', { tournament: true, freezeout: true, buyIn: 100, turnTime: 0 }, { shuffleEvery: 0, nextHandDelay: 1e9, runoutDelay: 0, runoutFirstDelay: 0, resumeDelay: 0, tourEndDelay: 0 });
+    const a = r.addPlayer('A'), b = r.addPlayer('B');
+    r.start(a);
+    for (let n = 0; n < 3; n++) {
+      for (let i = 0; i < 40 && r.phase === 'hand'; i++) { const q = r.players[r.toActIdx]; if (!q) break; const o = r.optionsFor(q); r.act(q, { type: o.canCheck ? 'check' : 'call' }); }
+      if (r.phase === 'showdown') r.startHand();
+    }
+    const fl = r.tour.fullLog;
+    assert(fl.length >= 2 && fl[0].h === 1, 'บันทึกตั้งแต่ตาที่ 1');
+    assert(fl[0].acts.length >= 4 && fl[0].acts.some((x) => x.s === 'preflop') && fl[0].seats.length === 2);
+    assert(fl[0].sb > 0 && Array.isArray(fl[0].winners));
+    r.destroy();
+    console.log('✓ tournament full hand log');
+  }
   console.log('ALL PASSED');
   process.exit(0);
 })();

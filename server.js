@@ -118,6 +118,12 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true });
   }
 
+  if (req.method === 'GET' && route === '/api/handlog') {
+    const ctx = lookup(url.searchParams.get('code'), url.searchParams.get('token'));
+    needMember(ctx);
+    return json(res, 200, { ok: true, hands: (ctx.room.tour && ctx.room.tour.fullLog) || [] });
+  }
+
   // รายการห้องที่ออนไลน์อยู่ (ไม่รวมห้องส่วนตัว และห้องที่ไม่มีผู้เล่นออนไลน์)
   if (req.method === 'GET' && route === '/api/rooms') {
     const list = [...rooms.values()]
@@ -226,6 +232,8 @@ async function handleApi(req, res, url) {
     case '/api/pre': ctx.room.setPre(p, !!body.on); break;
     case '/api/shuffle': ctx.room.pickShuffle(p, body.slot); break;
     case '/api/chat': ctx.room.say(p, body.text); break;
+    case '/api/addbot': ctx.room.addBot(p); break;
+    case '/api/removebot': ctx.room.removeBot(p, body.target); break;
     case '/api/kick': ctx.room.kick(p, body.target); break;
     default: throw new UserError('ไม่พบหน้านี้', 404);
   }
