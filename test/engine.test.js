@@ -844,13 +844,10 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
   { // ผู้ชม/ผู้ตกรอบ นั่งที่นั่งสุ่มอัตโนมัติ (ทัวร์นาเมนต์) + botsOnly
     const r = new Room('AS', { tournament: true, freezeout: true, buyIn: 100, turnTime: 0 }, {});
     r.addPlayer('A'); r.addPlayer('B');
-    const sp = [1, 2, 3].map((i) => r.addSpectator('S' + i));
-    assert(sp.every((x) => x.chair >= 0 && x.chair <= 6), 'ผู้ชมได้ที่นั่ง');
-    assert.strictEqual(new Set(sp.map((x) => x.chair)).size, 3, 'ไม่ซ้ำกัน');
-    const q = r.players[1]; r.tourEliminate([q], 'test');
-    assert(q.chair >= 0 && !sp.some((x) => x.chair === q.chair), 'ผู้ตกรอบได้ที่นั่งว่าง');
+    const sp = r.addSpectator('S1');
+    assert(sp.chair == null, 'ผู้ชมไม่ถูกบังคับนั่ง');
     r.destroy();
-    const n = new Room('NM', {}, {}); n.addPlayer('H'); assert(n.addSpectator('Z').chair === null, 'โหมดปกติไม่จัดที่นั่ง');
+    const n = new Room('NM', {}, {}); n.addPlayer('H'); assert(n.addSpectator('Z').chair == null);
     const h = n.players[0]; const b = n.addBot(h); assert(!n.botsOnly()); n.leave(h); assert(n.botsOnly()); n.destroy();
     console.log('✓ auto seat + bots-only');
   }

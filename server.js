@@ -5,6 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { Room, UserError } = require('./lib/game');
+const { Store } = require('./lib/store');
+const store = new Store();
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -30,6 +32,7 @@ function createRoom(settings) {
   const code = newCode();
   const room = new Room(code, settings);
   const entry = { room, clients: new Set() };
+  room.on('tourEnd', (result, hands) => store.add(result, code, hands));
   room.on('change', () => {
     broadcast(entry);
     if (room.botsOnly()) setImmediate(() => closeRoom(code)); // ห้องที่เหลือแต่บอท ไม่มีผู้เล่นจริง = ปิดห้อง
@@ -137,6 +140,14 @@ async function handleApi(req, res, url) {
   }
 
   // รายการห้องที่ออนไลน์อยู่ (ไม่รวมห้องส่วนตัว และห้องที่ไม่มีผู้เล่นออนไลน์)
+  // ประวัติทัวร์นาเมนต์สาธารณะ: ใครก็ดูได้ ไม่ต้องเป็นผู้เข้าแข่งขัน
+  if (req.method === 'GET' && route === '/api/tours') return json(res, 200, { ok: true, tours: store.list() });
+  if (req.method === 'GET' && route === '/api/tour') {
+    const rec = store.get(url.searchParams.get('code'), url.searchParams.get('startedAt'));
+    if (!rec) return json(res, 404, { ok: false, error: 'ไม่พบ' });
+    return json(res, 200, { ok: true, result: rec.result, hands: rec.hands || [] });
+  }
+
   if (req.method === 'GET' && route === '/api/rooms') {
     const list = [...rooms.values()]
       .map((e) => e.room)
@@ -163,6 +174,15 @@ async function handleApi(req, res, url) {
 
   if (req.method !== 'POST') throw new UserError('ไม่พบหน้านี้', 404);
   const body = await readBody(req);
+
+  if (route === '/api/tours/sync') { // เครื่องผู้เล่นอัปโหลดผลเก่าที่เซิร์ฟเวอร์ไม่มี (กรณีเซิร์ฟเวอร์รีสตาร์ท)
+    let n = 0;
+    for (const r of (Array.isArray(body.tours) ? body.tours.slice(0, 60) : [])) {
+      if (!r) continue;
+      if (!store.has(r.code, r.startedAt)) { if (store.add(r, r.code, null)) n++; } else store.attachChart(r.code, r.startedAt, r.chart);
+    }
+    return json(res, 200, { ok: true, added: n });
+  }
 
   if (route === '/api/create') {
     const entry = createRoom(body.settings || {});

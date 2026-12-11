@@ -2237,6 +2237,9 @@ async function showHandLog(r, back) {
   if (!hands && session && state && state.code === r.code) {
     try { const d = await (await fetch('/api/handlog?code=' + encodeURIComponent(session.code) + '&token=' + encodeURIComponent(session.token))).json(); if (d && d.hands) { hands = d.hands; saveHandLog(r, hands); } } catch (e) { /* */ }
   }
+  if (!hands && r.code && r.startedAt) {
+    try { const d = await (await fetch('/api/tour?code=' + encodeURIComponent(r.code) + '&startedAt=' + encodeURIComponent(r.startedAt))).json(); if (d && d.hands && d.hands.length) hands = d.hands; } catch (e) { /* */ }
+  }
   const body = hands && hands.length ? `<div class="hcards hlist">${hands.map((x) => actsHTML(x) + handCardHTML(x)).join('')}</div>` : '<p class="hint">ไม่มีบันทึกแฮนด์ของเกมนี้ (เกมที่เล่นก่อนอัปเดตนี้ หรือบันทึกในเครื่องนี้หายไป)</p>';
   $('#resBox').innerHTML = `<h3>📜 บันทึกประวัติแฮนด์ · ห้อง ${esc(r.code || '')}</h3><div class="sub" style="margin:-4px 0 8px">${hands ? hands.length + ' ตา' : ''}</div>${body}<div class="row" style="margin-top:14px"><button class="b ghost" id="hlBack">← กลับ</button><button class="b gold" id="hlClose">ปิด</button></div>`;
   $('#resModal').classList.add('on');
@@ -2282,13 +2285,28 @@ function saveHist(r, code, myName) {
   list.unshift({ ...r, code, myName, savedAt: Date.now() });
   ls('pp_tour_hist', JSON.stringify(list.slice(0, 60)));
 }
-function showHist() {
-  const list = loadHist();
+const tourKey = (r) => r.code + ':' + r.startedAt;
+async function showHist() {
+  const local = loadHist();
+  renderHist(local, true);
+  try {
+    const d = await (await fetch('/api/tours')).json();
+    const seen = new Set(local.map(tourKey)), me = ls('pp_name') || '';
+    const extra = (d.tours || []).filter((r) => !seen.has(tourKey(r))).map((r) => ({ ...r, myName: me }));
+    // อัปโหลดผลที่เครื่องนี้มีแต่เซิร์ฟเวอร์ไม่มี (เช่นเซิร์ฟเวอร์เพิ่งรีสตาร์ท) ให้ทุกคนดูได้
+    const srv = new Set((d.tours || []).map(tourKey));
+    const up = local.filter((r) => !srv.has(tourKey(r)) || r.chart).slice(0, 60).map((r) => { const c = { ...r }; delete c.myName; delete c.savedAt; return c; });
+    if (up.length) fetch('/api/tours/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tours: up }) }).catch(() => {});
+    const all = [...local, ...extra].sort((a, b) => (b.endedAt || b.startedAt || 0) - (a.endedAt || a.startedAt || 0));
+    if (extra.length && $('#resModal').classList.contains('on') && $('#resBox').querySelector('.hrec, .hint')) renderHist(all, false);
+  } catch (e) { /* ออฟไลน์ ใช้เฉพาะที่เก็บในเครื่อง */ }
+}
+function renderHist(list, first) {
   const items = list.map((r, i) => {
     const mine = r.rows.find((x) => x.name === r.myName);
     return `<div class="hrec" data-i="${i}"><b>${dt(r.startedAt || r.endedAt)}</b> · ห้อง ${esc(r.code)}<small>${r.startedAt ? 'เริ่ม ' + dt(r.startedAt) + ' · จบ ' + dt(r.endedAt) + '<br>' : ''}${r.rows.length} คน · รางวัลรวม ${fmt(r.pool)}฿ · ผู้ชนะ ${esc(r.rows[0] ? r.rows[0].name : '-')}${mine ? ` · คุณได้อันดับ ${mine.place}${mine.prize ? ' (' + fmt(mine.prize) + '฿)' : ''} · ส่วนต่าง ${((mine.prize || 0) - mine.buyIns * r.buyInAmount) > 0 ? '+' : ''}${fmt((mine.prize || 0) - mine.buyIns * r.buyInAmount)}฿` : ''}</small></div>`;
   }).join('');
-  $('#resBox').innerHTML = `<h3>🏆 ประวัติทัวร์นาเมนต์</h3>${items || '<p class="hint">ยังไม่มีประวัติ — เล่นทัวร์นาเมนต์จนจบแล้วจะบันทึกไว้ที่นี่ (เก็บในเครื่องนี้)</p>'}<button class="b ghost full" id="resClose" style="margin-top:10px">ปิด</button>`;
+  $('#resBox').innerHTML = `<h3>🏆 ประวัติทัวร์นาเมนต์</h3><div class="sub" style="margin:-4px 0 8px">เปิดสาธารณะ · ใครก็ดูได้ทุกแมตช์</div>${items || '<p class="hint">ยังไม่มีประวัติ — เล่นทัวร์นาเมนต์จนจบแล้วจะบันทึกไว้ที่นี่ (เก็บในเครื่องนี้)</p>'}<button class="b ghost full" id="resClose" style="margin-top:10px">ปิด</button>`;
   $('#resModal').classList.add('on');
   $('#resClose').onclick = () => $('#resModal').classList.remove('on');
   $('#resBox').querySelectorAll('.hrec').forEach((el) => {
@@ -2296,7 +2314,7 @@ function showHist() {
       const r = list[Number(el.dataset.i)];
       const detail = () => {
         $('#resBox').innerHTML = resultHTML(r, r.myName) + '<button class="b green full" id="resHL" style="margin-top:12px">📜 บันทึกประวัติแฮนด์</button><div class="row" style="margin-top:10px"><button class="b ghost" id="resBack">← กลับ</button><button class="b gold" id="resClose2">ปิด</button></div>';
-        $('#resBack').onclick = showHist;
+        $('#resBack').onclick = () => renderHist(list, false);
         $('#resHL').onclick = () => showHandLog(r, detail);
         $('#resClose2').onclick = () => $('#resModal').classList.remove('on');
       };
@@ -2319,6 +2337,7 @@ function checkTourResult(s) {
   const full = { ...r, code: s.code, chart };
   saveHist({ ...r, chart }, s.code, me ? me.name : (ls('pp_name') || ''));
   if (r.hasLog && session) fetch('/api/handlog?code=' + encodeURIComponent(session.code) + '&token=' + encodeURIComponent(session.token)).then((x) => x.json()).then((d) => { if (d && d.hands) saveHandLog({ code: s.code, startedAt: r.startedAt }, d.hands); }).catch(() => {});
+  fetch('/api/tours/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tours: [{ ...r, code: s.code, chart }] }) }).catch(() => {});
   sfx('win');
   showResult(full, true);
 }
