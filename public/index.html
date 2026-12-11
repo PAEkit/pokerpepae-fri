@@ -508,11 +508,11 @@ html,body,*{touch-action:manipulation}
 .bubble.stkb .stk img.cust[src*="/29.png"],.bubble.stkb .stk img.cust[src*="/33.png"],.bubble.stkb .stk img.cust[src*="/34.png"],.bubble.stkb .stk img.cust[src*="/35.png"],.bubble.stkb .stk img.cust[src*="/37.png"]{height:124px;max-width:180px}
 .bubble.stkb .stk img.cust[src*="/42.webp"],.bubble.stkb .stk img.cust[src*="/42_end.jpg"]{width:150px;height:auto;max-width:none}
 .bubble.stkb .stk img.cust[src*="/36.png"]{height:62px;max-width:90px}
-.bubble.stkb .stk img.cust[src*="/38.png"],.bubble.stkb .stk img.cust[src*="/39.png"],.bubble.stkb .stk img.cust[src*="/40.png"],.bubble.stkb .stk img.cust[src*="/41.png"],.bubble.stkb .stk img.cust[src*="/43.png"],.bubble.stkb .stk img.cust[src*="/44.png"]{height:112px;max-width:162px}
+.bubble.stkb .stk img.cust[src*="/38.png"],.bubble.stkb .stk img.cust[src*="/39.png"],.bubble.stkb .stk img.cust[src*="/40.png"],.bubble.stkb .stk img.cust[src*="/41.png"],.bubble.stkb .stk img.cust[src*="/43.png"],.bubble.stkb .stk img.cust[src*="/44.png"]{height:67px;max-width:97px}
 .chatl .m .stk img.cust[src*="/29.png"],.chatl .m .stk img.cust[src*="/33.png"],.chatl .m .stk img.cust[src*="/34.png"],.chatl .m .stk img.cust[src*="/35.png"],.chatl .m .stk img.cust[src*="/37.png"]{height:96px;max-width:140px}
 .chatl .m .stk img.cust[src*="/42.webp"],.chatl .m .stk img.cust[src*="/42_end.jpg"]{width:96px;height:auto;max-width:none}
 .chatl .m .stk img.cust[src*="/36.png"]{height:48px;max-width:70px}
-.chatl .m .stk img.cust[src*="/38.png"],.chatl .m .stk img.cust[src*="/39.png"],.chatl .m .stk img.cust[src*="/40.png"],.chatl .m .stk img.cust[src*="/41.png"],.chatl .m .stk img.cust[src*="/43.png"],.chatl .m .stk img.cust[src*="/44.png"]{width:79px;height:auto;max-width:none}
+.chatl .m .stk img.cust[src*="/38.png"],.chatl .m .stk img.cust[src*="/39.png"],.chatl .m .stk img.cust[src*="/40.png"],.chatl .m .stk img.cust[src*="/41.png"],.chatl .m .stk img.cust[src*="/43.png"],.chatl .m .stk img.cust[src*="/44.png"]{width:47px;height:auto;max-width:none}
 .banner .cdbig{position:relative;top:5px}
 .revbar{position:absolute;height:3px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;pointer-events:none}
 .revbar i{display:block;height:100%;width:100%;background:var(--gold);border-radius:3px;transform-origin:left;animation:revfill linear forwards}
@@ -1956,43 +1956,59 @@ function layoutBets() {
   const plateBox = (pid) => { const pl = wrap.querySelector(`.seat[data-pid="${pid}"] .plate`); return pl ? rel(pl, 0) : null; };
   const gapOf = (box, pr) => Math.hypot(Math.max(pr.l - box.r, box.l - pr.r, 0), Math.max(pr.t - box.b, box.t - pr.b, 0));
   const put = (el, best) => { el.style.left = best.cx.toFixed(1) + 'px'; el.style.top = best.cy.toFixed(1) + 'px'; placed.push(best.box); };
-  // 1) กองชิป: วางชิดขอบโปรไฟล์ในช่องว่างที่ใกล้ที่สุด
-  const pileBox = {};
+  // หลักการ: วางตามแนวเส้น โปรไฟล์ผู้เล่น → จุดศูนย์กลางโต๊ะ โดยเริ่มชิดขอบโปรไฟล์ด้านที่หันเข้าหาโต๊ะ
+  // ถ้าชนอะไรก็เลื่อนเข้าหากลางโต๊ะตามแนวเส้นนั้นทีละน้อย (ไม่กระโดดไปข้างโปรไฟล์ ไม่ออกนอกโต๊ะ)
+  const exitT = (dx, dy, w, h) => Math.min(Math.abs(dx) > 0.001 ? w / 2 / Math.abs(dx) : 1e9, Math.abs(dy) > 0.001 ? h / 2 / Math.abs(dy) : 1e9);
+  const rayOf = (pid, px, py) => {
+    const pr = plateBox(pid);
+    if (!pr) return null;
+    const cx = (pr.l + pr.r) / 2, cy = (pr.t + pr.b) / 2;
+    let dx = tcx - cx, dy = tcy - cy; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+    return { pr, cx, cy, dx, dy, tp: exitT(dx, dy, pr.r - pr.l, pr.b - pr.t) };
+  };
+  const pileBox = {}, pileCenter = {};
   wrap.querySelectorAll('.bet[data-bpid]').forEach((b) => {
     const w = b.offsetWidth, h = b.offsetHeight, pid = b.dataset.bpid;
-    let px = (parseFloat(b.dataset.lx) / 100) * wr.width, py = (parseFloat(b.dataset.ly) / 100) * wr.height;
-    const pr0 = plateBox(pid);
-    if (pr0) {
-      const pw = pr0.r - pr0.l, ph = pr0.b - pr0.t, cx = pr0.l + pw / 2, cy = pr0.t + ph / 2;
-      let dx = tcx - cx, dy = tcy - cy; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
-      const g = 1, tx = Math.abs(dx) > 0.001 ? (pw / 2 + w / 2 + g) / Math.abs(dx) : 1e9, ty = Math.abs(dy) > 0.001 ? (ph / 2 + h / 2 + g) / Math.abs(dy) : 1e9, t = Math.min(tx, ty);
-      px = cx + dx * t; py = cy + dy * t;
-    }
-    const pr = pr0 || { l: px - 20, t: py - 20, r: px + 20, b: py + 20 };
+    const px = (parseFloat(b.dataset.lx) / 100) * wr.width, py = (parseFloat(b.dataset.ly) / 100) * wr.height;
+    const R = rayOf(pid, px, py);
     let best = null;
-    for (let oy = -84; oy <= 84; oy += 3) for (let ox = -100; ox <= 100; ox += 3) {
-      const cx = px + ox, cy = py + oy, box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
-      if (!free(box)) continue;
-      const gp = gapOf(box, pr); if (gp > 90) continue;
-      const sc = Math.hypot(cx - tcx, cy - tcy) * 1 + gp * 2.2;   // อันดับ 1 ใกล้ศูนย์กลางโต๊ะ · อันดับ 2 ใกล้โปรไฟล์
-      if (!best || sc < best.sc) best = { sc, cx, cy, box };
+    if (R) {
+      const t0 = R.tp + exitT(R.dx, R.dy, w, h) + 1;
+      const nx = -R.dy, ny = R.dx;
+      scan: for (let t = t0; t <= t0 + 150; t += 2) for (const lat of [0, 5, -5, 10, -10]) {
+        const cx = R.cx + R.dx * t + nx * lat, cy = R.cy + R.dy * t + ny * lat, box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
+        if (free(box)) { best = { cx, cy, box }; break scan; }
+      }
     }
     if (!best) best = { cx: px, cy: py, box: { l: px - w / 2, t: py - h / 2, r: px + w / 2, b: py + h / 2 } };
-    put(b, best); pileBox[pid] = best.box;
+    put(b, best); pileBox[pid] = best.box; pileCenter[pid] = { x: best.cx, y: best.cy, R };
   });
-  // 2) ป้ายจำนวนเงิน: อิสระจากกองชิป วางที่ว่างใกล้กองชิปที่สุด (ซ้าย/ขวา/บน/ล่าง ตามที่ว่าง)
+  // ป้ายจำนวนเงิน: ต่อจากกองชิปตามแนวเส้นเดียวกัน (ไปทางกลางโต๊ะ) ถ้าไม่ว่างค่อยไปข้างกองชิป
   wrap.querySelectorAll('.bet[data-apid]').forEach((b) => {
     const w = b.offsetWidth, h = b.offsetHeight, pid = b.dataset.apid;
-    const pb = plateBox(pid), anc = pileBox[pid] || pb || { l: tcx - 20, t: tcy - 20, r: tcx + 20, b: tcy + 20 };
-    const acx = (anc.l + anc.r) / 2, acy = (anc.t + anc.b) / 2, rx = (anc.r - anc.l) / 2 + w / 2 + 26, ry = (anc.b - anc.t) / 2 + h / 2 + 22;
+    const pc = pileCenter[pid], R = pc ? pc.R : rayOf(pid);
     let best = null;
-    for (let oy = -ry; oy <= ry; oy += 2) for (let ox = -rx; ox <= rx; ox += 2) {
-      const cx = acx + ox, cy = acy + oy, box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
-      if (!free(box)) continue;
-      const sc = Math.hypot(cx - tcx, cy - tcy) * 0.6 + gapOf(box, anc) * 2.5 + (pb ? gapOf(box, pb) * 1.5 : 0);
-      if (!best || sc < best.sc) best = { sc, cx, cy, box };
+    const anc = pileBox[pid] || (R && R.pr);
+    if (R) {
+      const bx = pc ? pc.x : R.cx, by = pc ? pc.y : R.cy;
+      const base = pc ? exitT(R.dx, R.dy, pileBox[pid].r - pileBox[pid].l, pileBox[pid].b - pileBox[pid].t) : R.tp;
+      const nx = -R.dy, ny = R.dx, along = base + exitT(R.dx, R.dy, w, h) + 1;
+      const cands = [];
+      for (let t = along; t <= along + 40; t += 2) cands.push([R.dx * t, R.dy * t]);
+      for (let k = 0; k <= 40; k += 2) {                      // ข้างกองชิป (ซ้าย/ขวาของแนวเส้น)
+        const side = (pc ? (pileBox[pid].r - pileBox[pid].l) / 2 : (R.pr.r - R.pr.l) / 2) + w / 2 + 1 + k;
+        cands.push([nx * side, ny * side], [-nx * side, -ny * side]);
+      }
+      for (const [ox, oy] of cands) {
+        const cx = bx + ox, cy = by + oy, box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
+        if (free(box)) { best = { cx, cy, box }; break; }
+      }
     }
-    if (!best) best = { cx: acx, cy: anc.b + h / 2 + 1, box: { l: acx - w / 2, t: anc.b + 1, r: acx + w / 2, b: anc.b + 1 + h } };
+    if (!best) {
+      const ab = anc || { l: tcx - 20, t: tcy - 20, r: tcx + 20, b: tcy + 20 };
+      const cx = (ab.l + ab.r) / 2, cy = ab.b + h / 2 + 1;
+      best = { cx, cy, box: { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 } };
+    }
     put(b, best);
   });
 }
@@ -2682,7 +2698,7 @@ const MUSIC = [
   { n: '🌍 Pop Hits Radio 24/7 · Radio Mix', id: 'b-bK2Vn3D38' },
   { n: '🌍 Pop Hits Mix Radio 24/7', id: 'h-0jQ7cis4w' },
 ];
-const music = { cur: -1, vol: 70, state: -2, t: 0 };
+const music = { cur: -1, vol: 70, state: -2, t: 0, muted: false };
 try { const v = parseInt(localStorage.getItem('musicVol'), 10); if (v >= 0 && v <= 100) music.vol = v; } catch (e) { /* noop */ }
 (function buildMusicHolder() {   // ตัวเล่นอยู่นอกหน้าต่างตั้งค่า เพื่อไม่ให้เพลงสะดุดเวลาเปิด/ปิดหน้าต่าง
   const d = document.createElement('div');
@@ -2692,6 +2708,7 @@ try { const v = parseInt(localStorage.getItem('musicVol'), 10); if (v >= 0 && v 
 function musicSectionHTML() {
   const list = MUSIC.map((m, i) => `<button data-mi="${i}" class="${i === music.cur ? 'on' : ''}">${i === music.cur ? `<span class="mq"><span>🔊 กำลังเล่น · ${m.n} · 🔊 กำลังเล่น · ${m.n}</span></span>` : m.n}</button>`).join('');
   return `<div class="msec"><h4>🎵 ฟังเพลงสด (Live)</h4><div class="mst" id="musicList">${list}</div>
+    ${music.cur >= 0 && music.muted ? '<button class="b gold full" id="musicUnmute" style="margin-bottom:8px">🔊 แตะเพื่อเปิดเสียง</button>' : ''}
     <div class="mrow"><span>🔈</span><input type="range" id="musicVol" min="0" max="100" step="5" value="${music.vol}" aria-label="ระดับเสียงเพลงสด"><button class="b sm ghost" id="musicStop">⏹ หยุด</button></div>
     <p class="tip" style="font-size:12px;color:var(--mute);margin:4px 0 0">เล่นเฉพาะเครื่องคุณ · แนะนำให้ใส่หูฟัง ไม่งั้นเสียงเพลงจะเข้าไมค์ · iPhone จะหยุดเมื่อล็อกจอ</p></div>`;
 }
@@ -2702,18 +2719,18 @@ function musicCmd(func, args) {
 }
 function musicVolume() { musicCmd('setVolume', [music.vol]); }
 function musicPlay(i) {
-  music.cur = i; music.state = -2; music.t = Date.now();
+  music.cur = i; music.state = -2; music.t = Date.now(); music.muted = true;
   const box = $('#musicFrameBox');
   box.classList.remove('show');
-  // สร้างตัวเล่นทันทีในจังหวะที่ผู้ใช้แตะ (iPhone จึงยอมให้เล่นแบบมีเสียงเอง)
-  box.innerHTML = `<iframe src="https://www.youtube.com/embed/${MUSIC[i].id}?autoplay=1&playsinline=1&enablejsapi=1&rel=0&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="เพลงสด"></iframe>`;
+  // เริ่มเล่นแบบปิดเสียงก่อน (iPhone ยอมให้เล่นเอง) แล้วแตะปุ่มเพื่อเปิดเสียง
+  box.innerHTML = `<iframe src="https://www.youtube.com/embed/${MUSIC[i].id}?autoplay=1&playsinline=1&enablejsapi=1&mute=1&rel=0&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="เพลงสด"></iframe>`;
   const kick = () => { try { box.firstChild.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) { /* noop */ } musicCmd('playVideo'); musicVolume(); };
   box.firstChild.onload = () => { kick(); setTimeout(kick, 700); setTimeout(kick, 1800); };
   // ถ้าอีก 4 วิยังไม่เล่น (iPhone บล็อก) ให้โชว์ตัวเล่นเล็กๆ ให้แตะเล่นเอง
   setTimeout(() => { if (music.cur === i && !(music.state === 1 || music.state === 3)) box.classList.add('show'); }, 4000);
   musicRefresh();
 }
-function musicRefresh() { const l = $('#musicList'); if (l) { const t = document.createElement('div'); t.innerHTML = musicSectionHTML(); l.innerHTML = t.querySelector('#musicList').innerHTML; } }
+function musicRefresh() { const sec = document.querySelector('.msec'); if (sec) { const t = document.createElement('div'); t.innerHTML = musicSectionHTML(); sec.replaceWith(t.firstElementChild); } }
 window.addEventListener('message', (e) => {
   if (!/youtube\.com$/.test(new URL(e.origin).hostname)) return;
   let d = e.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
@@ -2726,7 +2743,8 @@ window.addEventListener('message', (e) => {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('#musicList button');
   if (b) { musicPlay(+b.dataset.mi); return; }
-  if (e.target.closest('#musicStop')) { const bx = $('#musicFrameBox'); bx.innerHTML = ''; bx.classList.remove('show'); music.cur = -1; musicRefresh(); return; }
+  if (e.target.closest('#musicUnmute')) { musicCmd('unMute'); musicVolume(); musicCmd('playVideo'); music.muted = false; musicRefresh(); return; }
+  if (e.target.closest('#musicStop')) { const bx = $('#musicFrameBox'); bx.innerHTML = ''; bx.classList.remove('show'); music.cur = -1; music.muted = false; musicRefresh(); return; }
 });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'musicVol') { music.vol = +e.target.value; musicVolume(); try { localStorage.setItem('musicVol', String(music.vol)); } catch (x) { /* noop */ } }
