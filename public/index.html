@@ -79,7 +79,10 @@ details summary::before{content:'⚙️ '}
 .conn.on{display:block}
 
 .tablewrap{flex:1;min-height:300px;position:relative;margin:0 4px;isolation:isolate}
-.felt{position:absolute;top:6%;bottom:6%;left:2.5%;right:2.5%;border-radius:50%;background:radial-gradient(ellipse at 50% 38%,var(--felt1),var(--felt2) 75%);box-shadow:0 0 0 7px var(--rail),0 0 0 9px #70462a,0 10px 30px rgba(0,0,0,.5),inset 0 0 50px rgba(0,0,0,.5)}
+.felt::before,.felt::after{content:'';position:absolute;border-radius:50%;pointer-events:none;box-sizing:border-box}
+.felt::before{inset:-9px;border:2px solid #70462a}
+.felt::after{inset:-7px;border:7px solid var(--rail)}
+.felt{position:absolute;top:6%;bottom:6%;left:2.5%;right:2.5%;border-radius:50%;background:radial-gradient(ellipse at 50% 38%,var(--felt1),var(--felt2) 75%);box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 50px rgba(0,0,0,.5)}
 .center{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:78%;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:40;pointer-events:none}
 .potline{background:rgba(0,0,0,.35);border-radius:20px;padding:2px 12px;font-size:14px;color:#dff5e8}
 .potline b{color:var(--gold);font-weight:600}
@@ -357,12 +360,12 @@ body[data-th="frz"]{background:radial-gradient(120% 80% at 50% 0%,#3d1010 0%,#27
 .top .code{display:inline-flex;align-items:center}
 .top .code svg{width:14px;height:14px;margin-left:6px}
 .ic .cnt{position:absolute;right:1px;bottom:1px;font-size:10px;font-weight:700;background:var(--gold);color:#2a1b00;border-radius:7px;padding:0 4px;line-height:13px}
-.tablewrap.tour .felt{background:radial-gradient(ellipse at 50% 38%,#2d8fdc,#0f4c8a 75%);box-shadow:0 0 0 7px var(--rail),0 0 0 9px #70462a,0 10px 30px rgba(0,0,0,.5),inset 0 0 50px rgba(0,20,60,.55)}
+.tablewrap.tour .felt{background:radial-gradient(ellipse at 50% 38%,#2d8fdc,#0f4c8a 75%);box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 50px rgba(0,20,60,.55)}
 .tmark{position:absolute;left:0;right:0;top:27%;text-align:center;color:rgba(255,255,255,.16);font-weight:700;font-size:15px;letter-spacing:2px;pointer-events:none;z-index:1;display:none}
 .tablewrap.tour .tmark{display:block}
 .fmark{position:absolute;left:77.5%;top:54.8%;transform:translate(-50%,-50%) rotate(-24.9deg);white-space:nowrap;text-align:center;color:rgba(255,255,255,.3);font-weight:800;font-size:14px;letter-spacing:3px;pointer-events:none;z-index:1;display:none}
 .tablewrap.final .fmark{display:block}
-.tablewrap.final .felt{background:radial-gradient(ellipse at 50% 38%,#e0453f,#8f1c1c 75%);box-shadow:0 0 0 7px var(--rail),0 0 0 9px #70462a,0 10px 30px rgba(0,0,0,.5),inset 0 0 50px rgba(60,0,0,.55)}
+.tablewrap.final .felt{background:radial-gradient(ellipse at 50% 38%,#e0453f,#8f1c1c 75%);box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 50px rgba(60,0,0,.55)}
 #btnTour{left:6px;right:auto;bottom:44px;width:34px;height:32px;border-radius:11px;font-size:17px;display:none}
 .tablewrap.tour #btnTour{display:inline-flex}
 .rules h3{font-size:24px;text-align:center;margin:0 0 12px;color:var(--gold)}
@@ -624,24 +627,22 @@ html,body,*{touch-action:manipulation}
 .stand .cn svg{width:1em;height:1em;flex:none}.stand .cn b{font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .stand.me .cn{background:var(--gold);color:#3a2a00;font-weight:700}
 
-#musicFrameBox{position:fixed;left:-260px;bottom:0;width:240px;height:135px;z-index:500;border-radius:12px;overflow:hidden;background:#000}
-#musicFrameBox.show{left:10px;bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 6px 24px rgba(0,0,0,.7);border:2px solid #f0c85a}
-#musicFrameBox iframe{width:100%;height:100%;border:0}
-.msec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.msec h4{margin:0 0 8px;font-size:15px}
-.msec .mst{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
-.msec .mst button{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font-size:14px;overflow:hidden;white-space:nowrap}
-.msec .mst button.on{background:rgba(240,200,90,.22);border-color:#f0c85a}
-.msec .mq{display:block;overflow:hidden;white-space:nowrap}
-.msec .mq>span{display:inline-block;padding-left:100%;animation:mqs 9s linear infinite;color:#f0c85a;font-weight:700}
-@keyframes mqs{to{transform:translateX(-100%)}}
-.msec .mrow{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.msec input[type=range]{flex:1;accent-color:var(--gold);height:30px}
 .acard{margin:8px 0 4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04);font-size:12px}
 .acard .ah{font-weight:700;color:var(--gold,#f4c95d);margin-bottom:2px}
 .acard .as{opacity:.7;font-size:11px;margin-bottom:4px}
 .acard .ag{margin-top:4px}.acard .ag b{font-size:11px;color:#8fd3ff}.acard .ag p{margin:1px 0 1px 8px}
 .hlist{max-height:62vh;overflow:auto}
+.gto .gtab{display:flex;gap:6px;margin-bottom:6px}
+.gto .gtab button{flex:1;padding:7px 0;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font-weight:700;font-size:13px}
+.gto .gtab button.on{background:rgba(240,200,90,.25);border-color:#f0c85a}
+.gto .gsub{font-size:13px;margin-bottom:6px;opacity:.9}
+.gto .ggrid{display:grid;grid-template-columns:repeat(13,1fr);gap:1px}
+.gto .gc{display:block;font-style:normal;text-align:center;font-size:8.5px;line-height:25px;border-radius:3px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.4);white-space:nowrap;overflow:hidden}
+.gto .gc.on{background:#2f9e5b;color:#fff;font-weight:700}
+.gto .gc.pr{background:#e0861f;color:#fff;font-weight:700}
+.gto .gleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11px}
+.gto .gleg span{display:inline-flex;align-items:center;gap:4px}.gto .gleg .gc{width:14px;height:14px;line-height:14px;display:inline-block}
+.gto .ghint{margin-top:8px;font-size:11px;opacity:.7;line-height:1.5}
 </style>
 </head>
 <body>
@@ -706,7 +707,7 @@ html,body,*{touch-action:manipulation}
   <section id="game" class="screen">
     <div class="conn" id="conn">กำลังเชื่อมต่อใหม่…</div>
     <div class="top">
-      <div class="codecol"><div class="crow"><button class="code" id="gCode" title="แชร์ลิงก์ให้เพื่อน" aria-label="แชร์ลิงก์ห้องให้เพื่อน"><span id="gCodeTxt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6"/></svg></button><button class="ic rkbtn" id="btnRank" aria-label="ตารางลำดับความใหญ่ของไพ่">🃏</button></div><span class="wm">PokerPEPAE&amp;Fri</span><span class="bl" id="gBlinds"></span></div>
+      <div class="codecol"><div class="crow"><button class="code" id="gCode" title="แชร์ลิงก์ให้เพื่อน" aria-label="แชร์ลิงก์ห้องให้เพื่อน"><span id="gCodeTxt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6"/></svg></button><button class="ic rkbtn" id="btnRank" aria-label="ตารางลำดับไพ่">🃏</button></div><span class="wm">PokerPEPAE&amp;Fri</span><span class="bl" id="gBlinds"></span></div>
       <div class="mid" id="gMid"></div>
       <button class="ic" id="btnCoin" aria-label="ยอดบายอินและสถิติ"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#f4c95d" stroke="#b9821a" stroke-width="2"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#d79a1e" stroke-width="1"/><polyline points="8,21 13,15 17,18 24,10" fill="none" stroke="#6b4300" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="10" r="1.8" fill="#6b4300"/></svg></button>
       <button class="ic" id="btnRoom" aria-label="สมาชิกในห้อง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="22" height="22"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.8-.2 4.5 1.8 4.5 5"/></svg><b class="cnt" id="roomCnt"></b></button>
@@ -1957,7 +1958,7 @@ function layoutBets() {
   const hit = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
   const obs = [];
   const add = (sel, pad) => wrap.querySelectorAll(sel).forEach((e) => { if (e.offsetWidth) obs.push(rel(e, pad)); });
-  add('#gBoard', 3); add('.potrow', 2); add('.seat .plate', 0.5); add('.seat .mini', 1); add('.seat .act', 0.5); add('.seat .pos', 0.5); add('.seat .dbtn', 0.5); add('.bubble', 4); add('.fab', 1);
+  add('#gBoard', 3); add('.potrow', 2); add('.seat .plate', 0.5); add('.seat .mini', 1); add('.seat .act', 0.5); add('.seat .pos', 0.5); add('.seat .dbtn', 0.5); add('.seat .eqp', 2); add('.bubble', 4); add('.fab', 1);
   const bn = $('#gBanner'); if (bn && bn.textContent.trim()) obs.push(rel(bn, 1));
   const placed = [];
   const free = (box) => !(box.l < 2 || box.t < 2 || box.r > wr.width - 2 || box.b > wr.height - 2 || obs.some((o) => hit(box, o)) || placed.some((o) => hit(box, o)));
@@ -2129,7 +2130,7 @@ function renderTourStatus() {
     <button class="b gold full" id="tstOk" style="margin-top:12px">ปิด</button>`;
   $('#tstOk').onclick = () => $('#tstModal').classList.remove('on');
 }
-// ---------- ตารางลำดับความใหญ่ของไพ่ ----------
+// ---------- ตารางลำดับไพ่ ----------
 const RANKS_TBL = [
   ['Royal Flush', 'รอยัลฟลัช', 'สเตรทฟลัช A-K-Q-J-10 ดอกเดียวกัน', [12, 11, 10, 9, 8]],
   ['Straight Flush', 'สเตรทฟลัช', 'เรียงกัน 5 ใบ ดอกเดียวกัน', [20, 19, 18, 17, 16]],
@@ -2142,14 +2143,51 @@ const RANKS_TBL = [
   ['One Pair', 'หนึ่งคู่', 'เลขเดียวกัน 2 ใบ', [10, 23, 38, 45, 2]],
   ['High Card', 'ไฮการ์ด', 'ไม่เข้าเงื่อนไขข้างบน ดูใบสูงสุด', [12, 22, 32, 42, 1]],
 ];
+// ---------- ตาราง GTO พรีฟลอป (เฉพาะ Texas Hold'em) ----------
+const GTO_R = 'AKQJT98765432';
+const GTO_POS = {
+  'UTG': { n: 'UTG (หัวแถว)', r: '22+, A2s+, K9s+, Q9s+, J9s+, T9s, 98s, 87s, 76s, 65s, ATo+, KJo+, QJo' },
+  'HJ': { n: 'HJ (ตำแหน่งกลาง)', r: '22+, A2s+, K8s+, Q9s+, J9s+, T8s+, 97s+, 86s+, 76s, 65s, 54s, ATo+, KTo+, QTo+, JTo' },
+  'CO': { n: 'CO (ก่อนบัตตัน)', r: '22+, A2s+, K5s+, Q8s+, J8s+, T7s+, 96s+, 85s+, 75s+, 64s+, 54s, A9o+, KTo+, QTo+, JTo, T9o' },
+  'BTN': { n: 'BTN (บัตตัน)', r: '22+, A2s+, K2s+, Q4s+, J6s+, T6s+, 96s+, 85s+, 75s+, 64s+, 53s+, 43s, A4o+, K8o+, Q9o+, J9o+, T9o, 98o' },
+  'SB': { n: 'SB', r: '22+, A2s+, K4s+, Q6s+, J7s+, T7s+, 97s+, 86s+, 75s+, 65s, 54s, A5o+, K9o+, Q9o+, J9o+, T9o' },
+};
+let gtoPos = 'BTN';
+function gtoSet(rng) {
+  const set = new Set();
+  rng.split(',').map((t) => t.trim()).forEach((t) => {
+    const m = /^([AKQJT2-9])([AKQJT2-9])(s|o)?(\+)?$/.exec(t); if (!m) return;
+    const a = GTO_R.indexOf(m[1]), b = GTO_R.indexOf(m[2]), suf = m[3] || '', plus = !!m[4];
+    if (a === b) { for (let k = plus ? 0 : a; k <= a; k++) set.add(GTO_R[k] + GTO_R[k]); }
+    else for (let k = b; k > a && (plus || k === b); k--) set.add(GTO_R[a] + GTO_R[k] + suf);
+  });
+  return set;
+}
+function gtoHTML(pos) {
+  const set = gtoSet(GTO_POS[pos].r); let combos = 0, cells = '';
+  for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) {
+    const hi = GTO_R[Math.min(i, j)], lo = GTO_R[Math.max(i, j)];
+    const name = i === j ? hi + lo : i < j ? hi + lo + 's' : hi + lo + 'o';
+    const on = set.has(name); if (on) combos += i === j ? 6 : i < j ? 4 : 12;
+    const top = ['AA', 'KK', 'QQ', 'JJ', 'AKs', 'AKo', 'AQs'].includes(name);
+    cells += `<i class="gc${on ? (top ? ' pr' : ' on') : ''}${i === j ? ' pp' : ''}">${i === j ? hi + lo : hi + lo + (i < j ? 's' : 'o')}</i>`;
+  }
+  const tabs = Object.keys(GTO_POS).map((k) => `<button data-gp="${k}" class="${k === pos ? 'on' : ''}">${k}</button>`).join('');
+  return `<div class="gto"><h3 style="margin:16px 0 6px">📊 ตาราง GTO พรีฟลอป (เปิดเรส/Raise First In)</h3>
+    <div class="gtab">${tabs}</div><div class="gsub">${GTO_POS[pos].n} · เล่น <b>${(combos / 13.26).toFixed(0)}%</b> ของมือทั้งหมด</div>
+    <div class="ggrid">${cells}</div>
+    <div class="gleg"><span><i class="gc pr"></i>มือพรีเมียม (เรสเสมอ)</span><span><i class="gc on"></i>เปิดเรส</span><span><i class="gc"></i>โฟลด์</span></div>
+    <div class="ghint">แถวบน/คอลัมน์ซ้าย = ไพ่สูงกว่า · ช่องมุมขวาบน = ดอกเดียวกัน (s) · มุมซ้ายล่าง = คนละดอก (o) · เส้นทแยง = ไพ่คู่<br>ตารางนี้เป็นช่วงมาตรฐานโดยประมาณ จากแนว GTO ของโต๊ะ 6 คน ลึก ~100 บิ๊กบลายด์ (ไม่ใช่ผลคำนวณ solver ตรงๆ) โต๊ะที่คนเยอะกว่านี้ให้เล่นแน่นขึ้นอีกหนึ่งตำแหน่ง · ถ้ามีคนเปิดเรสก่อนหน้าแล้ว ต้องเล่นแน่นกว่านี้มาก</div></div>`;
+}
 function showRank() {
   const om = !!(state && state.settings && state.settings.game === 'omaha');
-  $('#rankBox').innerHTML = `<h3>🃏 ลำดับความใหญ่ของไพ่ · ${om ? 'Omaha' : 'Texas Hold\'em'}</h3>
+  $('#rankBox').innerHTML = `<h3>🃏 ลำดับไพ่ · ${om ? 'Omaha' : 'Texas Hold\'em'}</h3>
     ${om ? `<div class="rule"><b>กติกา Omaha</b><br>• แจกไพ่ในมือ <b>4 ใบ</b><br>• ต้องใช้ไพ่ในมือ <b>2 ใบพอดี</b> + ไพ่กลาง <b>3 ใบพอดี</b> เท่านั้น<br>• ไพ่กลาง 4 ใบเป็นดอกเดียวกัน แต่มือถือแค่ 1 ใบของดอกนั้น = ยังไม่ได้ฟลัช <b>ต้องใช้ 2 ใบบนมือ</b></div>` : `<div class="rule hold"><b>กติกา Texas Hold'em</b><br>• แจกไพ่ในมือ <b>2 ใบ</b><br>• เลือก <b>5 ใบที่ดีที่สุด</b> จากไพ่ในมือ 2 ใบ + ไพ่กลาง 5 ใบ ใช้กี่ใบจากมือก็ได้ (0, 1 หรือ 2 ใบ)</div>`}
-    ${RANKS_TBL.map((r, i) => `<div class="rr"><span class="no">${i + 1}</span><span class="nm">${r[1]}<small>${r[0]} · ${r[2]}</small></span><span class="hcs">${r[3].map((c) => cardEl(c, '', '--cw:24px')).join('')}</span></div>`).join('')}`;
+    ${RANKS_TBL.map((r, i) => `<div class="rr"><span class="no">${i + 1}</span><span class="nm">${r[1]}<small>${r[0]} · ${r[2]}</small></span><span class="hcs">${r[3].map((c) => cardEl(c, '', '--cw:24px')).join('')}</span></div>`).join('')}${om ? '' : gtoHTML(gtoPos)}`;
   $('#rankModal').classList.add('on');
 }
 $('#btnRank').onclick = showRank;
+$('#rankBox').addEventListener('click', (e) => { const b = e.target.closest('[data-gp]'); if (b) { gtoPos = b.dataset.gp; const g = $('#rankBox .gto'); if (g) { const t = document.createElement('div'); t.innerHTML = gtoHTML(gtoPos); g.replaceWith(t.firstChild); } } });
 $('#rankModal').onclick = (e) => { if (e.target.id === 'rankModal') $('#rankModal').classList.remove('on'); };
 $('#btnTour').onclick = () => { renderTourStatus(); $('#tstModal').classList.add('on'); };
 $('#tstModal').onclick = (e) => { if (e.target.id === 'tstModal') $('#tstModal').classList.remove('on'); };
@@ -2774,65 +2812,6 @@ setInterval(() => {
   if (redo) syncVoice(); else if (!voice.busy) syncVoice();
 }, 3000);
 
-// ----- เพลงสด (ฝังไลฟ์ YouTube เล่นเฉพาะเครื่องตัวเอง · ควบคุมในหน้าต่างตั้งค่าเสียง) -----
-const MUSIC = [
-  { n: '☕ สากลชิลล์ คาเฟ่ Acoustic · VMUSICLIVE', id: 'nsgaM7t7e5A' },
-  { n: '🇹🇭 เพลงไทยเพราะๆ 24 ชม. · ชิลล์ Music', id: 'u31IrcUVvSw' },
-  { n: '🇹🇭 เพลงไทยชิลล์ ฟังไปเรื่อยๆ 24 ชม. · VMUSICLIVE', id: 'PnuWyKB477k' },
-  { n: '🌍 Pop Hits Radio 24/7 · Radio Mix', id: 'b-bK2Vn3D38' },
-  { n: '🌍 Pop Hits Mix Radio 24/7', id: 'h-0jQ7cis4w' },
-];
-const music = { cur: -1, vol: 70, state: -2, t: 0, muted: false };
-try { const v = parseInt(localStorage.getItem('musicVol'), 10); if (v >= 0 && v <= 100) music.vol = v; } catch (e) { /* noop */ }
-(function buildMusicHolder() {   // ตัวเล่นอยู่นอกหน้าต่างตั้งค่า เพื่อไม่ให้เพลงสะดุดเวลาเปิด/ปิดหน้าต่าง
-  const d = document.createElement('div');
-  d.id = 'musicFrameBox';
-  document.body.appendChild(d);
-})();
-function musicSectionHTML() {
-  const list = MUSIC.map((m, i) => `<button data-mi="${i}" class="${i === music.cur ? 'on' : ''}">${i === music.cur ? `<span class="mq"><span>🔊 กำลังเล่น · ${m.n} · 🔊 กำลังเล่น · ${m.n}</span></span>` : m.n}</button>`).join('');
-  return `<div class="msec"><h4>🎵 ฟังเพลงสด (Live)</h4><div class="mst" id="musicList">${list}</div>
-    ${music.cur >= 0 && music.muted ? '<button class="b gold full" id="musicUnmute" style="margin-bottom:8px">🔊 แตะเพื่อเปิดเสียง</button>' : ''}
-    <div class="mrow"><span>🔈</span><input type="range" id="musicVol" min="0" max="100" step="5" value="${music.vol}" aria-label="ระดับเสียงเพลงสด"><button class="b sm ghost" id="musicStop">⏹ หยุด</button></div>
-    <p class="tip" style="font-size:12px;color:var(--mute);margin:4px 0 0">เล่นเฉพาะเครื่องคุณ · แนะนำให้ใส่หูฟัง ไม่งั้นเสียงเพลงจะเข้าไมค์ · iPhone จะหยุดเมื่อล็อกจอ</p></div>`;
-}
-function musicCmd(func, args) {
-  const f = $('#musicFrameBox iframe');
-  if (!f || !f.contentWindow) return;
-  try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: args || [] }), '*'); } catch (e) { /* noop */ }
-}
-function musicVolume() { musicCmd('setVolume', [music.vol]); }
-function musicPlay(i) {
-  music.cur = i; music.state = -2; music.t = Date.now(); music.muted = true;
-  const box = $('#musicFrameBox');
-  box.classList.remove('show');
-  // เริ่มเล่นแบบปิดเสียงก่อน (iPhone ยอมให้เล่นเอง) แล้วแตะปุ่มเพื่อเปิดเสียง
-  box.innerHTML = `<iframe src="https://www.youtube.com/embed/${MUSIC[i].id}?autoplay=1&playsinline=1&enablejsapi=1&mute=1&rel=0&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="เพลงสด"></iframe>`;
-  const kick = () => { try { box.firstChild.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) { /* noop */ } musicCmd('playVideo'); musicVolume(); };
-  box.firstChild.onload = () => { kick(); setTimeout(kick, 700); setTimeout(kick, 1800); };
-  // ถ้าอีก 4 วิยังไม่เล่น (iPhone บล็อก) ให้โชว์ตัวเล่นเล็กๆ ให้แตะเล่นเอง
-  setTimeout(() => { if (music.cur === i && !(music.state === 1 || music.state === 3)) box.classList.add('show'); }, 4000);
-  musicRefresh();
-}
-function musicRefresh() { const sec = document.querySelector('.msec'); if (sec) { const t = document.createElement('div'); t.innerHTML = musicSectionHTML(); sec.replaceWith(t.firstElementChild); } }
-window.addEventListener('message', (e) => {
-  if (!/youtube\.com$/.test(new URL(e.origin).hostname)) return;
-  let d = e.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
-  if (!d) return;
-  const st = d.event === 'onStateChange' ? d.info : d.event === 'infoDelivery' && d.info && typeof d.info.playerState === 'number' ? d.info.playerState : null;
-  if (st === null || st === undefined) return;
-  music.state = st;
-  if (st === 1) { $('#musicFrameBox').classList.remove('show'); musicVolume(); }
-});
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('#musicList button');
-  if (b) { musicPlay(+b.dataset.mi); return; }
-  if (e.target.closest('#musicUnmute')) { musicCmd('unMute'); musicVolume(); musicCmd('playVideo'); music.muted = false; musicRefresh(); return; }
-  if (e.target.closest('#musicStop')) { const bx = $('#musicFrameBox'); bx.innerHTML = ''; bx.classList.remove('show'); music.cur = -1; music.muted = false; musicRefresh(); return; }
-});
-document.addEventListener('input', (e) => {
-  if (e.target.id === 'musicVol') { music.vol = +e.target.value; musicVolume(); try { localStorage.setItem('musicVol', String(music.vol)); } catch (x) { /* noop */ } }
-});
 
 let rejoining = false;
 async function rejoinVoice() {
@@ -3071,7 +3050,6 @@ function pickHTML(key, label, list) {
 function openSnd() {
   $('#sndBox').innerHTML = `<h3>🔊 ตั้งค่าเสียง</h3>${sndRowHTML('bgm', '🎵', 'เพลงพื้นหลัง')}${sndRowHTML('sfx', '🔔', 'เสียงเอฟเฟกต์')}${sndRowHTML('turn', '⏰', 'เสียงเตือนถึงตา')}${sndRowHTML('voice', '🎙️', 'เสียงไมค์เพื่อน')}
     <p class="tip" style="font-size:12px;color:var(--mute);margin:8px 0 0">iPhone: ถ้าไม่มีเสียง ลองปิดโหมดเงียบ (สวิตช์ข้างเครื่อง) และเพิ่มระดับเสียงเครื่อง</p>
-    ${musicSectionHTML()}
     <button class="b gold full" id="sndClose" style="margin-top:12px">ตกลง</button>`;
   $('#sndModal').classList.add('on');
   $('#sndClose').onclick = () => $('#sndModal').classList.remove('on');
