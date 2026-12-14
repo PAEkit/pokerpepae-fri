@@ -1414,8 +1414,25 @@ $('#chairs').addEventListener('click', (e) => {
   const mine = cur && cur.id === state.you.id;
   api('chair', { ...session, chair: mine ? null : i }).catch(() => {});
 });
+// % ชนะ/outs: รอให้ไพ่กลางใบใหม่พลิกหงายครบก่อน ค่อยอัปเดตตัวเลข (กันสปอยล์ตอนลุ้นไพ่)
+let eqShown = { hand: -1, len: -1, until: 0, seat: {}, me: null, lead: [], timer: 0 };
+function eqSync(s) {
+  const live = s.phase === 'hand' && s.runout;
+  const cur = { seat: {}, me: s.eq || null, lead: s.lead || [] };
+  for (const p of s.players) if (p.eqPct != null) cur.seat[p.id] = p.eqPct;
+  const n = s.community.length;
+  if (!live || eqShown.hand !== s.handNo) { eqShown = { hand: s.handNo, len: n, until: 0, seat: cur.seat, me: cur.me, lead: cur.lead, timer: eqShown.timer }; return; }
+  if (n > eqShown.len) {   // มีไพ่ใหม่ → ค้างค่าเดิมไว้จนกว่าจะพลิกครบ (คิวพลิกใบละ 0.65 วิ + พลิก 0.8 วิ)
+    eqShown.until = Date.now() + (n - eqShown.len - 1) * 650 + 100 + 800 + 250;
+    eqShown.len = n;
+    clearTimeout(eqShown.timer);
+    eqShown.timer = setTimeout(() => { if (state) render(); }, eqShown.until - Date.now() + 40);
+  }
+  if (Date.now() >= eqShown.until) { eqShown.seat = cur.seat; eqShown.me = cur.me; eqShown.lead = cur.lead; }
+}
 function renderGame() {
   const s = state;
+  eqSync(s);
   delete document.body.dataset.th;
   const me = s.players.find((p) => p.id === s.you.id);
   const seatList = s.players.filter((p) => !p.out);
@@ -1508,7 +1525,7 @@ function renderGame() {
   const rx = dense ? 43 : 41, ry = dense ? 39 : 37;
   const pdSet = preDealActive(s) ? preDeal.ids : null;
   const pdFresh = !!pdSet && Date.now() - preDeal.t < 1500;
-  const leadSet = new Set(s.phase === 'hand' && s.runout ? (s.lead || []) : []);
+  const leadSet = new Set(s.phase === 'hand' && s.runout ? (eqShown.lead || []) : []);
   let seats = '';
   seatList.forEach((p, i) => {
     const pdSeat = !!pdSet && pdSet.has(p.id);
@@ -1534,7 +1551,7 @@ function renderGame() {
     const bb = bubbles[p.id] && bubbles[p.id].until > Date.now() ? bubbles[p.id] : null;
     const b = bb ? `<div class="bubble${isSticker(bb.text) ? ' stkb' : ''}">${msgHTML(bb.text, bb.id)}</div>` : '';
     seats += `<div class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" data-pid="${p.id}">
-      ${b}<div class="mini${!pdSeat && showCards && p.hole[0] != null ? ' rev' : ''}${p.shown && p.hole[0] != null ? ' shown' : ''}${fxPlan.deal || pdFresh ? ' dealin' : ''}"${fxPlan.deal || pdFresh ? ` style="animation-delay:${((n + i) * 0.11 + 0.35).toFixed(2)}s"` : ''}>${pdSeat ? cardEl(null).repeat(s.settings.game === 'omaha' ? 4 : 2) : mini}${showCards && p.eqPct != null && s.runout && s.phase === 'hand' ? `<span class="eqp${p.eqPct >= 50 ? ' hi' : ''}">${p.eqPct}%</span>` : ''}</div>
+      ${b}<div class="mini${!pdSeat && showCards && p.hole[0] != null ? ' rev' : ''}${p.shown && p.hole[0] != null ? ' shown' : ''}${fxPlan.deal || pdFresh ? ' dealin' : ''}"${fxPlan.deal || pdFresh ? ` style="animation-delay:${((n + i) * 0.11 + 0.35).toFixed(2)}s"` : ''}>${pdSeat ? cardEl(null).repeat(s.settings.game === 'omaha' ? 4 : 2) : mini}${showCards && eqShown.seat[p.id] != null && s.runout && s.phase === 'hand' ? `<span class="eqp${eqShown.seat[p.id] >= 50 ? ' hi' : ''}">${eqShown.seat[p.id]}%</span>` : ''}</div>
       <div class="plate">${winIds.has(p.id) ? CROWN : ''}<div class="nm">${esc(p.name)}</div><div class="ch">${fmt(p.chips)}</div><div class="tm"><i></i></div>${vb}</div>
       ${badges}${off}</div>`;
     if (s.phase !== 'showdown' && s.phase !== 'over' && (p.bet > 0 || (p.allIn && p.inHand && !p.folded))) {
@@ -1643,7 +1660,7 @@ function outsHTML(e) {
 function renderPanel(me, hlCards) {
   if (!me) { renderSpecPanel(); return; }
   const s = state, o = s.options;
-  const sig = JSON.stringify([s.phase, s.handNo, s.street, s.toAct, s.currentBet, me.chips, me.bet, me.folded, me.inHand, me.isHost, s.you.handName, s.soleId, s.runout, !!s.nextHandAt, s.result && s.result.winners.length, !!o, o && o.minRaiseTo, o && o.maxRaiseTo, s.players.length, me.rebuysLeft, me.rebuyBy, s.tourney && s.tourney.rebuyOpen, s.you.pre, me.shown, s.you.autoShow, s.you.autoFold, s.eq]);
+  const sig = JSON.stringify([s.phase, s.handNo, s.street, s.toAct, s.currentBet, me.chips, me.bet, me.folded, me.inHand, me.isHost, s.you.handName, s.soleId, s.runout, !!s.nextHandAt, s.result && s.result.winners.length, !!o, o && o.minRaiseTo, o && o.maxRaiseTo, s.players.length, me.rebuysLeft, me.rebuyBy, s.tourney && s.tourney.rebuyOpen, s.you.pre, me.shown, s.you.autoShow, s.you.autoFold, eqShown.me]);
   if (sig === panelSig) return;
   panelSig = sig;
   // ทุกครั้งที่ถึงตาใหม่ ค่าเรสกลับเป็นต่ำสุดเสมอ
@@ -1653,7 +1670,7 @@ function renderPanel(me, hlCards) {
 
   let hole = (me.hole || []).slice();
   let h = `<div class="mine${s.settings.game === 'omaha' ? ' om' : ''}"><div class="hc">${hole.length ? hole.map((c) => cardEl(c, hlCards.size ? (hlCards.has(c) ? 'hl' : 'dim') : '')).join('') : ''}</div>
-    <div class="mi"><div class="hn">${esc(s.you.handName || '')}</div><div class="st">${status(me)}</div></div>${eqHTML(s.eq)}</div>${outsHTML(s.eq)}`;
+    <div class="mi"><div class="hn">${esc(s.you.handName || '')}</div><div class="st">${status(me)}</div></div>${eqHTML(eqShown.me)}</div>${outsHTML(eqShown.me)}`;
   if (!s.you.spectator && !o) h += `<button class="afold${s.you.autoFold ? ' on' : ''}" id="aFoldAuto" role="switch" aria-checked="${!!s.you.autoFold}"><span>Auto Fold</span><i></i></button>`;
 
   if (o) {
@@ -1976,64 +1993,46 @@ function layoutBets() {
     let dx = tcx - cx, dy = tcy - cy; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
     return { pr, cx, cy, dx, dy, tp: exitT(dx, dy, pr.r - pr.l, pr.b - pr.t) };
   };
-  const pileBox = {}, pileCenter = {};
-  wrap.querySelectorAll('.bet[data-bpid]').forEach((b) => {
-    const w = b.offsetWidth, h = b.offsetHeight, pid = b.dataset.bpid;
-    const px = (parseFloat(b.dataset.lx) / 100) * wr.width, py = (parseFloat(b.dataset.ly) / 100) * wr.height;
-    const R = rayOf(pid, px, py);
-    let best = null;
-    if (R) {
-      const t0 = R.tp + exitT(R.dx, R.dy, w, h) + 1;
-      const nx = -R.dy, ny = R.dx;
-      scan: for (let t = t0; t <= t0 + 150; t += 2) for (const lat of [0, 5, -5, 10, -10]) {
-        const cx = R.cx + R.dx * t + nx * lat, cy = R.cy + R.dy * t + ny * lat, box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
-        if (free(box)) { best = { cx, cy, box }; break scan; }
-      }
+  const feltEl = wrap.querySelector('.felt'), fr = feltEl ? rel(feltEl, 0) : { l: 0, t: 0, r: wr.width, b: wr.height };
+  const fcx = (fr.l + fr.r) / 2, fcy = (fr.t + fr.b) / 2, fa = (fr.r - fr.l) / 2 - 3, fb = (fr.b - fr.t) / 2 - 3;
+  const inTable = (bx) => [[bx.l, bx.t], [bx.r, bx.t], [bx.l, bx.b], [bx.r, bx.b]].every(([x, y]) => ((x - fcx) / fa) ** 2 + ((y - fcy) / fb) ** 2 <= 1);
+  const freeT = (box) => inTable(box) && free(box);
+  const ovOf = (box) => obs.concat(placed).reduce((m, o) => m + Math.max(0, Math.min(box.r, o.r) - Math.max(box.l, o.l)) * Math.max(0, Math.min(box.b, o.b) - Math.max(box.t, o.t)), 0);
+  const mk = (cx, cy, w, h) => ({ cx, cy, box: { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 } });
+  // หาที่วางของกล่อง w×h: เริ่มจากจุด (sx,sy) เดินไปตามแนวเส้น (dx,dy) ทีละ 2px (+เบี่ยงข้างเล็กน้อย) ถ้าไม่ได้ค้นหาวนรอบจุดเริ่มต้น
+  const find = (sx, sy, dx, dy, w, h, startT) => {
+    const nx = -dy, ny = dx;
+    for (let t = startT; t <= startT + 150; t += 2) for (const lat of [0, 5, -5, 10, -10]) {
+      const c = mk(sx + dx * t + nx * lat, sy + dy * t + ny * lat, w, h);
+      if (freeT(c.box)) return c;
     }
-    if (!best && R) {
-      const t1 = R.tp + exitT(R.dx, R.dy, w, h) + 1;
-      for (let r = 0; r <= 120 && !best; r += 4) for (let a = 0; a < 360; a += 20) {
-        const cx = R.cx + R.dx * t1 + Math.cos(a * Math.PI / 180) * r, cy = R.cy + R.dy * t1 + Math.sin(a * Math.PI / 180) * r, box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
-        if (free(box)) { best = { cx, cy, box }; break; }
-      }
+    let least = null;
+    for (let r = 0; r <= 140; r += 4) for (let ang = 0; ang < 360; ang += 20) {
+      const c = mk(sx + dx * startT + Math.cos(ang * Math.PI / 180) * r, sy + dy * startT + Math.sin(ang * Math.PI / 180) * r, w, h);
+      if (freeT(c.box)) return c;
+      if (inTable(c.box) && c.box.l >= 2 && c.box.t >= 2 && c.box.r <= wr.width - 2 && c.box.b <= wr.height - 2) { const ov = ovOf(c.box); if (!least || ov < least.ov) least = { ...c, ov }; }
     }
-    if (!best) best = { cx: px, cy: py, box: { l: px - w / 2, t: py - h / 2, r: px + w / 2, b: py + h / 2 } };
-    put(b, best); pileBox[pid] = best.box; pileCenter[pid] = { x: best.cx, y: best.cy, R };
-  });
-  // ป้ายจำนวนเงิน: ต่อจากกองชิปตามแนวเส้นเดียวกัน (ไปทางกลางโต๊ะ) ถ้าไม่ว่างค่อยไปข้างกองชิป
-  wrap.querySelectorAll('.bet[data-apid]').forEach((b) => {
-    const w = b.offsetWidth, h = b.offsetHeight, pid = b.dataset.apid;
-    const pc = pileCenter[pid], R = pc ? pc.R : rayOf(pid);
-    let best = null;
-    const anc = pileBox[pid] || (R && R.pr);
-    if (R) {
-      const bx = pc ? pc.x : R.cx, by = pc ? pc.y : R.cy;
-      const base = pc ? exitT(R.dx, R.dy, pileBox[pid].r - pileBox[pid].l, pileBox[pid].b - pileBox[pid].t) : R.tp;
-      const nx = -R.dy, ny = R.dx, along = base + exitT(R.dx, R.dy, w, h) + 1;
-      const cands = [];
-      for (let t = along; t <= along + 40; t += 2) cands.push([R.dx * t, R.dy * t]);
-      for (let k = 0; k <= 40; k += 2) {                      // ข้างกองชิป (ซ้าย/ขวาของแนวเส้น)
-        const side = (pc ? (pileBox[pid].r - pileBox[pid].l) / 2 : (R.pr.r - R.pr.l) / 2) + w / 2 + 1 + k;
-        cands.push([nx * side, ny * side], [-nx * side, -ny * side]);
-      }
-      for (let r = 6; r <= 130; r += 4) for (let a = 0; a < 360; a += 20) cands.push([Math.cos(a * Math.PI / 180) * r, Math.sin(a * Math.PI / 180) * r]); // ไม่ว่างเลย: ค้นหาวนรอบกองชิปแทน ไม่ทับกล่องโปรไฟล์
-      let least = null;
-      for (const [ox, oy] of cands) {
-        const cx = bx + ox, cy = by + oy, box = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
-        if (free(box)) { best = { cx, cy, box }; break; }
-        if (box.l >= 2 && box.t >= 2 && box.r <= wr.width - 2 && box.b <= wr.height - 2) {
-          const ov = obs.concat(placed).reduce((m, o) => m + Math.max(0, Math.min(box.r, o.r) - Math.max(box.l, o.l)) * Math.max(0, Math.min(box.b, o.b) - Math.max(box.t, o.t)), 0);
-          if (!least || ov < least.ov) least = { cx, cy, box, ov };
-        }
-      }
-      if (!best && least) best = least; // ยังไม่มีที่ว่าง: เลือกจุดที่ทับน้อยที่สุด
+    return least;
+  };
+  // ลำดับตามแนวโปรไฟล์ → กลางโต๊ะ: กล่องจำนวนเงินอยู่หน้า (ใกล้ผู้เล่น) แล้วกองชิปตามหลังไปทางกลางโต๊ะ ชิดกัน
+  const pids = new Set();
+  wrap.querySelectorAll('.bet[data-bpid], .bet[data-apid]').forEach((e) => pids.add(e.dataset.bpid || e.dataset.apid));
+  pids.forEach((pid) => {
+    const lab = wrap.querySelector(`.bet[data-apid="${pid}"]`), pile = wrap.querySelector(`.bet[data-bpid="${pid}"]`);
+    const R = rayOf(pid);
+    const fallbackEl = (el) => { const px = (parseFloat((pile || lab).dataset.lx || 50) / 100) * wr.width, py = (parseFloat((pile || lab).dataset.ly || 50) / 100) * wr.height; return mk(px, py, el.offsetWidth, el.offsetHeight); };
+    let sx = R ? R.cx : tcx, sy = R ? R.cy : tcy, dx = R ? R.dx : 0, dy = R ? R.dy : 1, base = R ? R.tp : 0;
+    if (lab) {
+      const w = lab.offsetWidth, h = lab.offsetHeight;
+      const best = (R && find(sx, sy, dx, dy, w, h, base + exitT(dx, dy, w, h) + 1)) || fallbackEl(lab);
+      put(lab, best);
+      sx = best.cx; sy = best.cy; base = exitT(dx, dy, w, h);          // กองชิปเริ่มต่อจากกล่องจำนวนเงิน
     }
-    if (!best) {
-      const ab = anc || { l: tcx - 20, t: tcy - 20, r: tcx + 20, b: tcy + 20 };
-      const cx = (ab.l + ab.r) / 2, cy = ab.b + h / 2 + 1;
-      best = { cx, cy, box: { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 } };
+    if (pile) {
+      const w = pile.offsetWidth, h = pile.offsetHeight;
+      const best = (R && find(sx, sy, dx, dy, w, h, base + exitT(dx, dy, w, h) + 1)) || fallbackEl(pile);
+      put(pile, best);
     }
-    put(b, best);
   });
 }
 // ข้อความ/สติกเกอร์ของผู้เล่นต้องไม่บังไพ่กลาง: ถ้าชนให้ย้ายไปอยู่ใต้ที่นั่ง
