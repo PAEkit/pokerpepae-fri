@@ -864,6 +864,21 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
     r.destroy();
     console.log('✓ bots pick shuffle cards');
   }
+  { // อันดับทัวร์: คนที่ชิปหมดก่อนแต่ไม่ซื้อ ต้องอันดับต่ำกว่าคนที่หมดตามมา
+    const r = new Room('RK', { tournament: true, buyIn: 100, turnTime: 0 }, {});
+    const [w, n, pe, ar] = ['W', 'N', 'P', 'A'].map((x) => r.addPlayer(x));
+    r.start(w); r.tour.started = true;
+    for (const q of r.players) { q.chips = 1000; q.handStartChips = 1000; }
+    pe.chips = 0; pe.bustHand = 5; r.handNo = 5;       // P หมดก่อน รอบายอิน
+    ar.chips = 0; ar.bustHand = 6; ar.rebuys = r.tour.maxRebuys; r.handNo = 6; // A หมดทีหลัง ใช้สิทธิ์ครบ
+    r.tourEliminate([ar], 'test');
+    assert.strictEqual(ar.place, 3, 'A (หมดทีหลัง) ได้ที่ 3');
+    r.handNo = 12; pe.rebuys = 0;
+    r.tourEliminate([pe], 'ไม่บายอิน');
+    assert.strictEqual(pe.place, 4, 'P (หมดก่อน ไม่ซื้อ) ได้ที่ 4');
+    r.destroy();
+    console.log('✓ tournament placing by bust order');
+  }
   console.log('ALL PASSED');
   process.exit(0);
 })();

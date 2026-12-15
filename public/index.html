@@ -350,6 +350,8 @@ body[data-th="frz"]{background:radial-gradient(120% 80% at 50% 0%,#3d1010 0%,#27
 .shc[disabled]{cursor:default}
 .shc:not(.tk):not([disabled]):not(.up){animation:shpulse 1.4s ease-in-out infinite}
 @keyframes shpulse{50%{transform:translateY(-4px)}}
+.shc{position:relative}
+.shemo{position:absolute;left:50%;top:1px;transform:translateX(-50%);font-size:17px;line-height:1.1}
 .shc.up{background:var(--card);color:#15171c;font-size:26px}
 .shc.up.flipin{animation:flip .8s cubic-bezier(.2,.8,.3,1) backwards}
 .shslot .who{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
@@ -720,7 +722,7 @@ html,body,*{touch-action:manipulation}
       <div class="fmark" id="fmark">FINAL TABLE</div>
       <div class="blindbn" id="blindBn"></div>
       <div class="center">
-        <div class="potrow"><span id="potchips"></span><div class="potline">พ็อต <b id="gPot">0</b></div></div>
+        <div class="potrow"><span id="potchips"></span><div class="potline">Pot <b id="gPot">0</b></div></div>
         <div class="board" id="gBoard"></div>
         <div class="banner" id="gBanner"></div>
       </div>
@@ -780,13 +782,13 @@ html,body,*{touch-action:manipulation}
       <label class="f" for="sTBlinds">บลายด์เริ่มต้น</label>
       <select id="sTBlinds" class="in"><option value="5/10" selected>5 / 10</option><option value="10/20">10 / 20</option><option value="25/50">25 / 50</option></select>
       <label class="f" for="sLevel">บลายด์เพิ่ม 2 เท่าทุก</label>
-      <select id="sLevel" class="in"><option value="5">5 ตา</option><option value="10">10 ตา</option><option value="15" selected>15 ตา</option><option value="20">20 ตา</option></select>
+      <select id="sLevel" class="in"><option value="5">5 ตา</option><option value="10" selected>10 ตา</option><option value="15">15 ตา</option><option value="20">20 ตา</option></select>
     </div>
     <div id="frzBox" style="display:none">
       <label class="f" for="sFBuy">ค่าบายอิน (฿)</label>
       <select id="sFBuy" class="in"><option>50</option><option selected>100</option><option>200</option><option>300</option><option>400</option><option>500</option></select>
       <label class="f" for="sFMode">โหมด</label>
-      <select id="sFMode" class="in"><option value="15" selected>Standard (15 ตา เพิ่มบลายด์)</option><option value="10">Turbo (10 ตา เพิ่มบลายด์)</option></select>
+      <select id="sFMode" class="in"><option value="15">Standard (15 ตา เพิ่มบลายด์)</option><option value="10" selected>Turbo (10 ตา เพิ่มบลายด์)</option></select>
     </div>
     <label class="f" for="sTime">เวลาตัดสินใจต่อตา</label>
     <select id="sTime" class="in">
@@ -1172,7 +1174,7 @@ function celebrate(winnerIds) {
 // ---------- ชิปไหล / แจกไพ่ / มงกุฎ ----------
 const NO_FX = { newBets: new Set(), deal: false, prevBets: [], direct: [], payout: null, collect: false };
 let fxPlan = NO_FX;
-let fxHold = { key: '', until: 0 };   // ช่วงที่ยังโชว์กองพ็อตตอนจบตา (รอชิปไหลไปหาผู้ชนะ)
+let fxHold = { key: '', until: 0 };   // ช่วงที่ยังโชว์กองPotตอนจบตา (รอชิปไหลไปหาผู้ชนะ)
 const DENOMS = [[5000, '#2b2f3a'], [1000, '#e0a82e'], [500, '#8e44ad'], [100, '#2a2a2a'], [25, '#1f9d63'], [5, '#d33a3a'], [1, '#3b82f6']];
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // กองเหรียญมองจากด้านบน วางสุ่มซ้อนกันให้ดูเป็นธรรมชาติ (ตำแหน่งคงที่ตามลำดับ ไม่กระพริบเวลาวาดใหม่)
@@ -1256,7 +1258,7 @@ function planFx(prev, s) {
 function runFx(plan, s) {
   if (plan === NO_FX) return;
   if (plan.newBets.size) sfx('chip');
-  if (plan.collect && (plan.prevBets.length || plan.direct.length)) setTimeout(() => sfx('chip'), 150); // ชิปไม่ขยับ (เช่น เทิร์น/ริเวอร์ตอนออลอิน) ไม่ต้องมีเสียงชิป
+  if (plan.collect && (plan.prevBets.length || plan.direct.length)) setTimeout(() => sfx('chip'), 150); // ชิปไม่ขยับ (เช่น Turn/Riverตอนออลอิน) ไม่ต้องมีเสียงชิป
   if (plan.payout) setTimeout(() => sfx(plan.payout.some((w) => w.pid === s.you.id) ? 'win' : 'chip'), plan.collect ? 900 : 100);
   if (plan.deal) for (let i = 0; i < Math.min(8, s.players.filter((p) => p.inHand).length * 2); i++) setTimeout(() => sfx('card'), i * 110);
   const pot = $('#potchips');
@@ -1505,7 +1507,7 @@ function renderGame() {
   let banner = '';
   if (s.phase === 'showdown' && res) {
     banner = res.winners.map((w) => `<div class="wl"><span class="wn">🏆 ${esc(nameOf(w.id))}</span> <span class="wd">+${fmt(w.won)}${w.handName ? ' · ' + esc(w.handName) : ''}</span></div>`).join('');
-    if (res.pots.length > 1) banner += `<div style="opacity:.75;font-size:12px">มีไซด์พ็อต ${res.pots.length - 1} ก้อน</div>`;
+    if (res.pots.length > 1) banner += `<div style="opacity:.75;font-size:12px">มีSide pot ${res.pots.length - 1} ก้อน</div>`;
     banner += '<div class="cdbig"><span class="deckfx"><i></i><i></i><i></i></span>ตาถัดไปใน <b class="cdn">–</b> วินาที</div>';
   } else if (s.phase === 'shuffle') {
     banner = '';
@@ -1514,7 +1516,7 @@ function renderGame() {
   } else if (s.phase === 'waiting') {
     banner = s.nextHandAt ? '<div class="cdbig"><span class="deckfx"><i></i><i></i><i></i></span>ตาใหม่เริ่มใน <b class="cdn">–</b> วินาที</div>' : s.soleId ? `<div><span class="w">🏆 ${esc(nameOf(s.soleId))}</span> ครองชิปทั้งโต๊ะ</div><div style="opacity:.8;font-size:13px">รอผู้เล่นบายอิน</div>` : '<div style="opacity:.8">รอผู้เล่นบายอิน</div>';
   } else if (s.phase === 'hand') {
-    banner = s.runout ? 'ลุ้นไพ่… 🤞' : { preflop: 'พรีฟลอป', flop: 'ฟลอป', turn: 'เทิร์น', river: 'ริเวอร์' }[s.street];
+    banner = s.runout ? 'ลุ้นไพ่… 🤞' : { preflop: 'Preflop', flop: 'Flop', turn: 'Turn', river: 'River' }[s.street];
     banner = `<span style="opacity:.75">${banner}</span>`;
   }
   { const bn = $('#gBanner'); if (bn._h !== banner) { bn._h = banner; bn.innerHTML = banner; } }
@@ -1879,10 +1881,14 @@ $('#stkPop').onclick = (e) => {
 document.addEventListener('click', (e) => { if (!e.target.closest('#stkPop') && !e.target.closest('#btnStk')) $('#stkPop').classList.remove('on'); });
 
 // ---------- จั่วไพ่สับที่นั่ง ----------
+let shufNag = 0;
 let shufSeen = { n: -1, rev: false };
 function renderShuffle(s) {
   const el = $('#shuf'), sh = s.shuffle, on = s.phase === 'shuffle' && !!sh;
   $('#tablewrap').classList.toggle('shufon', on);
+  const needPick = on && !sh.revealed && sh.ids.includes(s.you.id) && !Object.values(sh.taken).includes(s.you.id);
+  if (needPick && !shufNag) { sfx('turn'); shufNag = setInterval(() => sfx('turn'), 2800); }   // เตือนเป็นระยะจนกว่าจะจั่วไพ่
+  if (!needPick && shufNag) { clearInterval(shufNag); shufNag = 0; }
   if (!on) { el.style.display = 'none'; el.innerHTML = ''; shufSeen = { n: -1, rev: false }; return; }
   el.style.display = 'flex';
   const me = s.you.id, inIt = sh.ids.includes(me), took = Object.values(sh.taken).includes(me);
@@ -1897,10 +1903,11 @@ function renderShuffle(s) {
     const sb = ord[0], bb = ord[1], d = n === 2 ? ord[0] : ord[n - 1];
     return (id === d ? '<span class="role d">D</span>' : '') + (id === sb ? ' <span class="role sb">SB</span>' : '') + (id === bb ? ' <span class="role bb">BB</span>' : '');
   };
+  const emoOf = (id) => { if (!ord) return ''; const d = n === 2 ? ord[0] : ord[n - 1]; return id === d ? '😄' : id === ord[0] ? '😢' : id === ord[1] ? '😭' : ''; };
   let cards = '';
   for (let i = 0; i < n; i++) {
     const pid = sh.taken[i];
-    if (sh.revealed) cards += `<div class="shslot"><div class="shc up${fresh ? ' flipin' : ''}">${lab(sh.vals[i])}</div><div class="who">${pid ? esc(nameOf(pid)) : ''}</div>${pid ? roleOf(pid) : ''}</div>`;
+    if (sh.revealed) cards += `<div class="shslot"><div class="shc up${fresh ? ' flipin' : ''}">${pid && emoOf(pid) ? `<span class="shemo">${emoOf(pid)}</span>` : ''}${lab(sh.vals[i])}</div><div class="who">${pid ? esc(nameOf(pid)) : ''}</div>${pid ? roleOf(pid) : ''}</div>`;
     else cards += `<div class="shslot"><button class="shc${pid ? ' tk' : ''}${pid === me ? ' mine' : ''}" data-slot="${i}" ${pid || !inIt || took ? 'disabled' : ''}>${pid ? '' : '?'}</button><div class="who">${pid ? esc(nameOf(pid)) : ''}</div></div>`;
   }
   const t = sh.revealed ? '🔀 ผลจั่วไพ่ — กำลังย้ายที่นั่ง… <b class="cdn" data-sh="1">–</b>'
@@ -2020,18 +2027,39 @@ function layoutBets() {
   pids.forEach((pid) => {
     const lab = wrap.querySelector(`.bet[data-apid="${pid}"]`), pile = wrap.querySelector(`.bet[data-bpid="${pid}"]`);
     const R = rayOf(pid);
-    const fallbackEl = (el) => { const px = (parseFloat((pile || lab).dataset.lx || 50) / 100) * wr.width, py = (parseFloat((pile || lab).dataset.ly || 50) / 100) * wr.height; return mk(px, py, el.offsetWidth, el.offsetHeight); };
-    let sx = R ? R.cx : tcx, sy = R ? R.cy : tcy, dx = R ? R.dx : 0, dy = R ? R.dy : 1, base = R ? R.tp : 0;
-    if (lab) {
-      const w = lab.offsetWidth, h = lab.offsetHeight;
-      const best = (R && find(sx, sy, dx, dy, w, h, base + exitT(dx, dy, w, h) + 1)) || fallbackEl(lab);
-      put(lab, best);
-      sx = best.cx; sy = best.cy; base = exitT(dx, dy, w, h);          // กองชิปเริ่มต่อจากกล่องจำนวนเงิน
+    const fb = (el) => { const src = pile || lab, px = (parseFloat(src.dataset.lx || 50) / 100) * wr.width, py = (parseFloat(src.dataset.ly || 50) / 100) * wr.height; return mk(px, py, el.offsetWidth, el.offsetHeight); };
+    if (!R) { if (lab) put(lab, fb(lab)); if (pile) put(pile, fb(pile)); return; }
+    const first = lab || pile, w1 = first.offsetWidth, h1 = first.offsetHeight;
+    const nx = -R.dy, ny = R.dx, t0 = R.tp + exitT(R.dx, R.dy, w1, h1) + 1;
+    // ตำแหน่งที่เป็นไปได้ของกล่องแรก (กล่องจำนวนเงิน หรือกองชิปถ้าไม่มีกล่อง): ชิดโปรไฟล์ก่อน แล้วค่อยถอยเข้ากลางโต๊ะ / เบี่ยงข้าง
+    const cs = [];
+    for (let t = 0; t <= 150; t += 3) for (const lat of [0, 8, -8, 16, -16, 24, -24, 32, -32]) cs.push({ t, lat, sc: t + Math.abs(lat) * 1.6 });
+    cs.sort((p, q) => p.sc - q.sc);
+    let done = false;
+    for (const c of cs) {
+      const A = mk(R.cx + R.dx * (t0 + c.t) + nx * c.lat, R.cy + R.dy * (t0 + c.t) + ny * c.lat, w1, h1);
+      if (!freeT(A.box)) continue;
+      if (!(lab && pile)) { put(first, A); done = true; break; }
+      // กองชิปต้องอยู่ติดกับกล่องจำนวนเงิน (ต่อท้ายไปทางกลางโต๊ะ) ถ้าหาที่ติดกันไม่ได้ ลองตำแหน่งอื่นของกล่องก่อน
+      placed.push(A.box);
+      const w2 = pile.offsetWidth, h2 = pile.offsetHeight, along = exitT(R.dx, R.dy, w1, h1) + exitT(R.dx, R.dy, w2, h2) + 1;
+      let B = null;
+      const pc = [];
+      for (let t = 0; t <= 50; t += 2) for (const lat of [0, 6, -6, 12, -12, 20, -20, 30, -30]) pc.push({ t, lat, sc: t + Math.abs(lat) * 1.2 });
+      for (const sd of [1, -1]) for (let k = 0; k <= 30; k += 3) pc.push({ side: sd, k, sc: 45 + k });   // ข้างกล่องจำนวนเงิน
+      pc.sort((p, q) => p.sc - q.sc);
+      for (const d of pc) {
+        const cand = d.side ? mk(A.cx + nx * d.side * ((w1 + w2) / 2 + 1 + d.k), A.cy + ny * d.side * ((w1 + w2) / 2 + 1 + d.k), w2, h2)
+          : mk(A.cx + R.dx * (along + d.t) + nx * d.lat, A.cy + R.dy * (along + d.t) + ny * d.lat, w2, h2);
+        if (freeT(cand.box)) { B = cand; break; }
+      }
+      placed.pop();
+      if (B) { put(lab, A); put(pile, B); done = true; break; }
     }
-    if (pile) {
-      const w = pile.offsetWidth, h = pile.offsetHeight;
-      const best = (R && find(sx, sy, dx, dy, w, h, base + exitT(dx, dy, w, h) + 1)) || fallbackEl(pile);
-      put(pile, best);
+    if (!done) { // ไม่มีที่ว่างเลย: ใช้วิธีค้นหาวนรอบเดิม
+      let sx = R.cx, sy = R.cy, base = R.tp;
+      if (lab) { const bst = find(sx, sy, R.dx, R.dy, lab.offsetWidth, lab.offsetHeight, base + exitT(R.dx, R.dy, lab.offsetWidth, lab.offsetHeight) + 1) || fb(lab); put(lab, bst); sx = bst.cx; sy = bst.cy; base = exitT(R.dx, R.dy, lab.offsetWidth, lab.offsetHeight); }
+      if (pile) { const bst = find(sx, sy, R.dx, R.dy, pile.offsetWidth, pile.offsetHeight, base + exitT(R.dx, R.dy, pile.offsetWidth, pile.offsetHeight) + 1) || fb(pile); put(pile, bst); }
     }
   });
 }
@@ -2142,7 +2170,7 @@ const RANKS_TBL = [
   ['One Pair', 'หนึ่งคู่', 'เลขเดียวกัน 2 ใบ', [10, 23, 38, 45, 2]],
   ['High Card', 'ไฮการ์ด', 'ไม่เข้าเงื่อนไขข้างบน ดูใบสูงสุด', [12, 22, 32, 42, 1]],
 ];
-// ---------- ตาราง GTO พรีฟลอป (เฉพาะ Texas Hold'em) ----------
+// ---------- ตาราง GTO Preflop (เฉพาะ Texas Hold'em) ----------
 const GTO_R = 'AKQJT98765432';
 const GTO_POS = {
   'UTG': { n: 'UTG (หัวแถว)', r: '22+, A2s+, K9s+, Q9s+, J9s+, T9s, 98s, 87s, 76s, 65s, ATo+, KJo+, QJo' },
@@ -2172,7 +2200,7 @@ function gtoHTML(pos) {
     cells += `<i class="gc${on ? (top ? ' pr' : ' on') : ''}${i === j ? ' pp' : ''}">${i === j ? hi + lo : hi + lo + (i < j ? 's' : 'o')}</i>`;
   }
   const tabs = Object.keys(GTO_POS).map((k) => `<button data-gp="${k}" class="${k === pos ? 'on' : ''}">${k}</button>`).join('');
-  return `<div class="gto"><h3 style="margin:16px 0 6px">📊 ตาราง GTO พรีฟลอป (เปิดเรส/Raise First In)</h3>
+  return `<div class="gto"><h3 style="margin:16px 0 6px">📊 ตาราง GTO Preflop (เปิดเรส/Raise First In)</h3>
     <div class="gtab">${tabs}</div><div class="gsub">${GTO_POS[pos].n} · เล่น <b>${(combos / 13.26).toFixed(0)}%</b> ของมือทั้งหมด</div>
     <div class="ggrid">${cells}</div>
     <div class="gleg"><span><i class="gc pr"></i>มือพรีเมียม (เรสเสมอ)</span><span><i class="gc on"></i>เปิดเรส</span><span><i class="gc"></i>โฟลด์</span></div>
@@ -2242,13 +2270,13 @@ function handCardHTML(x) {
   const opp = (o) => `<span class="op"><span class="hcs">${o.hole.map(hc).join('')}</span><small>${esc(o.name)} · ${esc(o.handName || '')}</small></span>`;
   const hue = (x.h * 53) % 360;
   const ws = x.winners.map((w) => `<div class="hw"><div class="hwt"><b>🏆 ${esc(w.name)}</b><span class="pf ${w.profit >= 0 ? 'up' : 'dn'}">กำไร ${w.profit > 0 ? '+' : ''}${fmt(w.profit)}฿</span></div>
-    <div class="hwd">${w.handName ? esc(w.handName) : (x.showdown ? '' : 'ทุกคนโฟลด์')}${w.won !== w.profit ? ` · ได้พ็อต ${fmt(w.won)}฿` : ''}</div>
+    <div class="hwd">${w.handName ? esc(w.handName) : (x.showdown ? '' : 'ทุกคนโฟลด์')}${w.won !== w.profit ? ` · ได้Pot ${fmt(w.won)}฿` : ''}</div>
     ${w.hole ? `<div class="hrow"><span class="hl">ไพ่ในมือ</span><span class="hcs">${w.hole.map(hc).join('')}</span>${(x.others || []).length === 1 && x.winners.length === 1 ? opp(x.others[0]) : ''}</div>` : ''}</div>`).join('') + ((x.others || []).length && !(x.others.length === 1 && x.winners.length === 1) ? `<div class="hrow ops"><span class="hl">คู่แข่งที่เปิดสู้</span>${x.others.map(opp).join('')}</div>` : '');
   return `<div class="hcard" style="--hc:${hue}"><div class="hh">ตาที่ ${x.h}</div>
     <div class="hrow"><span class="hl">ไพ่กลาง</span><span class="hcs">${x.board.length ? x.board.map(hc).join('') : '<i class="hint">ไม่ได้เปิดไพ่กลาง</i>'}</span></div>${ws}</div>`;
 }
 // บันทึก action ทุกตาของทัวร์นาเมนต์: กล่อง action → กล่องสรุป เรียงตั้งแต่ตาที่ 1
-const STREET_TH = { preflop: 'พรีฟลอป', flop: 'ฟลอป', turn: 'เทิร์น', river: 'ริเวอร์' };
+const STREET_TH = { preflop: 'Preflop', flop: 'Flop', turn: 'Turn', river: 'River' };
 function actsHTML(x) {
   const groups = []; 
   for (const a of x.acts || []) {
