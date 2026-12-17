@@ -882,3 +882,19 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
   console.log('ALL PASSED');
   process.exit(0);
 })();
+
+// อันดับตามลำดับที่ชิปหมดจริง แม้คนที่รอบายอินกลับมาเล่นแล้วหมดทีหลัง (เคส CherZ/K/Palm)
+(() => {
+  const r = new Room('RB', { tournament: true, buyIn: 100, sb: 10, bb: 20, levelHands: 50, turnTime: 0 }, { shuffleEvery: 0, nextHandDelay: 1e9, tourEndDelay: 0, runoutDelay: 0, runoutFirstDelay: 0, resumeDelay: 0 });
+  const [w, c2, k, palm, cher] = ['W', 'C2', 'K', 'Palm', 'Cher'].map((n) => r.addPlayer(n));
+  r.tour.started = true;
+  r.handNo = 68; for (const q of [cher, palm]) { q.chips = 0; q.bustHand = 68; q.handStartChips = 100; }
+  k.chips = 0; k.bustHand = 66; palm.rebuys = 1;
+  r.tourEliminate([cher], 'test');           // ตกรอบตอน K/Palm ยังรอบายอิน
+  k.chips = 300; k.bustHand = null; palm.chips = 300; palm.bustHand = null;   // ทั้งคู่บายอินกลับมา
+  r.handNo = 69; k.chips = 0; k.bustHand = 69; k.handStartChips = 300; r.tourEliminate([k], 'test');
+  r.handNo = 70; palm.chips = 0; palm.bustHand = 70; palm.handStartChips = 300; r.tourEliminate([palm], 'test');
+  const pl = (q) => r.tour.finishers.find((f) => f.id === q.id).place;
+  assert.deepStrictEqual([pl(palm), pl(k), pl(cher)], [3, 4, 5], 'หมดทีหลังได้อันดับดีกว่า');
+  console.log('✓ placing by true bust order after rebuys');
+})();
