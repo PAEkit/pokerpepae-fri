@@ -137,6 +137,7 @@ details summary::before{content:'⚙️ '}
 .dense .seat .act{font-size:10px;max-width:68px;padding:0 5px}
 .dense .board{--cw:min(9.4vw,42px);gap:3px}
 .dense .bet{font-size:12px}
+.bt .bet .br>span:not(.pile){font-size:10px;padding:0 5px!important}.bt .aitag{font-size:8px;line-height:12px;padding:0 4px}.bt .bet{font-size:10px;gap:0!important}
 .dense .dbtn{width:17px;height:17px;font-size:10px;top:10px;right:-3px}
 
 .panel{background:linear-gradient(#0d3123,#082018);border-top:1px solid var(--line);padding:6px 10px 8px;height:240px;flex:none;overflow:hidden;border-radius:18px 18px 0 0}
@@ -1978,17 +1979,20 @@ function fixShown() {
     m.style.transform = `translateX(${f.dx.toFixed(1)}px)`;
   });
 }
-function layoutBets() {
-  const wrap = $('#tablewrap'), wr = wrap.getBoundingClientRect();
+function layoutBets(tight) {
+  const wrap = $('#tablewrap'); if (wrap) wrap.classList.toggle('bt', !!tight);
+  let fell = false;
+  const wr = wrap.getBoundingClientRect();
   if (!wr.width) return;
   const rel = (el, pad) => { const r = el.getBoundingClientRect(); return { l: r.left - wr.left - pad, t: r.top - wr.top - pad, r: r.right - wr.left + pad, b: r.bottom - wr.top + pad }; };
   const hit = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
   const obs = [];
-  const add = (sel, pad) => wrap.querySelectorAll(sel).forEach((e) => { if (e.offsetWidth) obs.push(rel(e, pad)); });
-  add('#gBoard', 3); add('.potrow', 2); add('.seat .plate', 0.5); add('.seat .mini', 1); add('.seat .act', 0.5); add('.seat .pos', 0.5); add('.seat .dbtn', 0.5); add('.seat .eqp', 2); add('.bubble', 4); add('.fab', 1);
+  const add = (sel, pad, soft) => wrap.querySelectorAll(sel).forEach((e) => { if (e.offsetWidth) { const o = rel(e, pad); if (soft) o.soft = true; obs.push(o); } });
+  let ignoreSoft = false;   // รอบสอง: ยอมวางทับพื้นที่ไพ่กลาง/Pot ได้ ดีกว่ากองชิปกระโดดหนีไกล
+  add('#gBoard', 3, 1); add('.potrow', 2, 1); add('.seat .plate', 0.5); add('.seat .mini', 1); add('.seat .act', 0.5); add('.seat .pos', 0.5); add('.seat .dbtn', 0.5); add('.seat .eqp', 2); add('.bubble', 4); add('.fab', 1);
   const bn = $('#gBanner'); if (bn && bn.textContent.trim()) obs.push(rel(bn, 1));
   const placed = [];
-  const free = (box) => !(box.l < 2 || box.t < 2 || box.r > wr.width - 2 || box.b > wr.height - 2 || obs.some((o) => hit(box, o)) || placed.some((o) => hit(box, o)));
+  const free = (box) => !(box.l < 2 || box.t < 2 || box.r > wr.width - 2 || box.b > wr.height - 2 || obs.some((o) => !(ignoreSoft && o.soft) && hit(box, o)) || placed.some((o) => hit(box, o)));
   const tcx = wr.width / 2, tcy = wr.height * 0.46;
   const plateBox = (pid) => { const pl = wrap.querySelector(`.seat[data-pid="${pid}"] .plate`); return pl ? rel(pl, 0) : null; };
   const gapOf = (box, pr) => Math.hypot(Math.max(pr.l - box.r, box.l - pr.r, 0), Math.max(pr.t - box.b, box.t - pr.b, 0));
@@ -2007,7 +2011,7 @@ function layoutBets() {
   const fcx = (fr.l + fr.r) / 2, fcy = (fr.t + fr.b) / 2, fa = (fr.r - fr.l) / 2 - 3, fb = (fr.b - fr.t) / 2 - 3;
   const inTable = (bx) => [[bx.l, bx.t], [bx.r, bx.t], [bx.l, bx.b], [bx.r, bx.b]].every(([x, y]) => ((x - fcx) / fa) ** 2 + ((y - fcy) / fb) ** 2 <= 1);
   const freeT = (box) => inTable(box) && free(box);
-  const ovOf = (box) => obs.concat(placed).reduce((m, o) => m + Math.max(0, Math.min(box.r, o.r) - Math.max(box.l, o.l)) * Math.max(0, Math.min(box.b, o.b) - Math.max(box.t, o.t)), 0);
+  const ovOf = (box) => obs.filter((o) => !(ignoreSoft && o.soft)).concat(placed).reduce((m, o) => m + Math.max(0, Math.min(box.r, o.r) - Math.max(box.l, o.l)) * Math.max(0, Math.min(box.b, o.b) - Math.max(box.t, o.t)), 0);
   const mk = (cx, cy, w, h) => ({ cx, cy, box: { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 } });
   // หาที่วางของกล่อง w×h: เริ่มจากจุด (sx,sy) เดินไปตามแนวเส้น (dx,dy) ทีละ 2px (+เบี่ยงข้างเล็กน้อย) ถ้าไม่ได้ค้นหาวนรอบจุดเริ่มต้น
   const find = (sx, sy, dx, dy, w, h, startT) => {
@@ -2039,6 +2043,8 @@ function layoutBets() {
     for (let t = 0; t <= 150; t += 3) for (const lat of [0, 8, -8, 16, -16, 24, -24, 32, -32]) cs.push({ t, lat, sc: t + Math.abs(lat) * 1.6 });
     cs.sort((p, q) => p.sc - q.sc);
     let done = false;
+    for (const pass of [0]) {
+    ignoreSoft = pass === 1;
     for (const c of cs) {
       const A = mk(R.cx + R.dx * (t0 + c.t) + nx * c.lat, R.cy + R.dy * (t0 + c.t) + ny * c.lat, w1, h1);
       if (!freeT(A.box)) continue;
@@ -2059,12 +2065,38 @@ function layoutBets() {
       placed.pop();
       if (B) { put(lab, A); put(pile, B); done = true; break; }
     }
-    if (!done) { // ไม่มีที่ว่างเลย: ใช้วิธีค้นหาวนรอบเดิม
+    if (done) break;
+    }
+    if (!done && lab && pile) { // วนรอบโปรไฟล์: หาคู่ (ป้าย,กองชิป) ที่ติดกัน ไม่ทับอะไรเลย ใกล้โปรไฟล์ที่สุด
+      const w1b = lab.offsetWidth, h1b = lab.offsetHeight, w2b = pile.offsetWidth, h2b = pile.offsetHeight;
+      const base = Math.atan2(R.dy, R.dx); let best = null;
+      for (let r = 0; r <= 130; r += 3) for (let k = 0; k < 24; k++) {
+        const ang = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12), dx = Math.cos(ang), dy = Math.sin(ang);
+        const d1 = R.tp0 !== undefined ? 0 : exitT(dx, dy, R.pr.r - R.pr.l, R.pr.b - R.pr.t) + exitT(dx, dy, w1b, h1b) + 1 + r;
+        const A = mk(R.cx + dx * d1, R.cy + dy * d1, w1b, h1b);
+        if (!freeT(A.box)) continue;
+        placed.push(A.box);
+        for (let j = 0; j < 16; j++) {
+          const a2 = ang + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * (Math.PI / 8), ex = Math.cos(a2), ey = Math.sin(a2);
+          const d2 = exitT(ex, ey, w1b, h1b) + exitT(ex, ey, w2b, h2b) + 1;
+          const B = mk(A.cx + ex * d2, A.cy + ey * d2, w2b, h2b);
+          if (!freeT(B.box)) continue;
+          const sc = r + gapOf(B.box, R.pr) * 0.6 + Math.abs(j) * 0.3 + k * 0.5;
+          if (!best || sc < best.sc) best = { sc, A, B };
+          break;
+        }
+        placed.pop();
+      }
+      if (best) { put(lab, best.A); put(pile, best.B); done = true; }
+    }
+    if (!done) { fell = true; ignoreSoft = true; // ไม่มีที่ว่างเลย: ใช้วิธีค้นหาวนรอบเดิม
       let sx = R.cx, sy = R.cy, base = R.tp;
       if (lab) { const bst = find(sx, sy, R.dx, R.dy, lab.offsetWidth, lab.offsetHeight, base + exitT(R.dx, R.dy, lab.offsetWidth, lab.offsetHeight) + 1) || fb(lab); put(lab, bst); sx = bst.cx; sy = bst.cy; base = exitT(R.dx, R.dy, lab.offsetWidth, lab.offsetHeight); }
       if (pile) { const bst = find(sx, sy, R.dx, R.dy, pile.offsetWidth, pile.offsetHeight, base + exitT(R.dx, R.dy, pile.offsetWidth, pile.offsetHeight) + 1) || fb(pile); put(pile, bst); }
     }
+    ignoreSoft = false;
   });
+  if (fell && !tight) layoutBets(true);   // โต๊ะแน่นมาก: ย่อป้ายจำนวนเงิน/ALL-IN ให้เล็กลงแล้วจัดใหม่
 }
 // ข้อความ/สติกเกอร์ของผู้เล่นต้องไม่บังไพ่กลาง: ถ้าชนให้ย้ายไปอยู่ใต้ที่นั่ง
 function fixBubbles() {
@@ -2338,7 +2370,7 @@ function resultHTML(r, meName) {
 }
 function showResult(r, canClose) {
   r = { code: state && state.code, ...r };
-  if (!r.chart && state && state.chart) { const nm = {}; state.players.forEach((p) => { nm[p.id] = p.name; }); r.chart = { ...state.chart, names: state.chart.ids.map((id) => nm[id] || '?') }; }
+  if (!r.chart && state && state.chart) { const nm = {}; state.players.forEach((p) => { nm[p.id] = p.name; }); r.chart = { ...state.chart, names: state.chart.ids.map((id, i) => nm[id] || (state.chart.names && state.chart.names[i]) || '?') }; }
   const me = state && state.players.find((p) => p.id === (state.you && state.you.id));
   $('#resBox').innerHTML = resultHTML(r, me ? me.name : (ls('pp_name') || '')) + (r.hasLog ? '<button class="b green full" id="resHL" style="margin-top:12px">📜 บันทึกประวัติแฮนด์</button>' : '') + `<div class="row" style="margin-top:14px"><button class="b ghost" id="resClose">ปิด</button><button class="b gold" id="resLeave">ออกจากห้อง</button></div>`;
   $('#resModal').classList.add('on');
@@ -2401,7 +2433,7 @@ function checkTourResult(s) {
   resShown = key;
   const me = s.players.find((p) => p.id === s.you.id);
   const nm = {}; s.players.forEach((p) => { nm[p.id] = p.name; });
-  const chart = s.chart ? { ...s.chart, names: s.chart.ids.map((id) => nm[id] || '?') } : null;
+  const chart = s.chart ? { ...s.chart, names: s.chart.ids.map((id, i) => nm[id] || (s.chart.names && s.chart.names[i]) || '?') } : null;
   const full = { ...r, code: s.code, chart };
   saveHist({ ...r, chart }, s.code, me ? me.name : (ls('pp_name') || ''));
   if (r.hasLog && session) fetch('/api/handlog?code=' + encodeURIComponent(session.code) + '&token=' + encodeURIComponent(session.token)).then((x) => x.json()).then((d) => { if (d && d.hands) saveHandLog({ code: s.code, startedAt: r.startedAt }, d.hands); }).catch(() => {});
@@ -2426,10 +2458,8 @@ function chartSVG(s, colors) {
   const x0 = xs[0], x1 = xs[xs.length - 1] || x0 + 1;
   let ymax = 0;
   pts.forEach((p) => p.slice(1).forEach((v) => { if (v != null && v > ymax) ymax = v; }));
-  // แกน Y สูงสุด = ชิปรวมทั้งโต๊ะ (ยอดบายอินทั้งหมด = ชิปของผู้ชนะตอนจบ)
-  let tot = 0;
-  pts.forEach((p) => { let t = 0; p.slice(1).forEach((v) => { if (v != null) t += v; }); if (t > tot) tot = t; });
-  const top = Math.max(tot, ymax, 1);
+  // แกน Y สูงสุด = ชิปสูงสุดที่ผู้เล่นคนใดคนหนึ่งเคยไปถึงในห้องนี้
+  const top = Math.max(ymax, c.peak || 0, 1);
   const X = (h) => L + ((h - x0) / Math.max(1, x1 - x0)) * (W - L - R);
   const Y = (v) => T + (1 - v / top) * (H - T - B);
   let g = '';
@@ -2512,8 +2542,8 @@ function renderDrawer() {
       const k = p.kills || 0;
       return `<div class="lg"><span class="sw" style="background:${colors[p.id] || '#999'}"></span><span class="grow">${esc(p.name)} · ${fmt(p.chips)}</span><span class="sk">${k ? '💀'.repeat(Math.min(k, 5)) + `<i>×${k}</i>` : '<i>–</i>'}</span></div>`;
     }).join('');
-    body.innerHTML = `<div class="bi"><h4>${T ? 'ยอดบายอินรวม (฿)' : 'ยอดบายอินรวม'}</h4>${rows}</div>
-      <div class="coinbox"><h4>📈 กราฟชิป</h4>${chartSVG(s, colors)}</div>
+    body.innerHTML = `<div class="coinbox" style="margin-top:0"><h4>📈 กราฟชิป</h4>${chartSVG(s, colors)}</div>
+      <div class="bi"><h4>${T ? 'ยอดบายอินรวม (฿)' : 'ยอดบายอินรวม'}</h4>${rows}</div>
       <div class="coinbox"><h4>💀 ตบเกรียนแตก</h4>${lg}</div>`;
     if ($('#dRes')) $('#dRes').onclick = () => showResult(s.tourney.result, true);
   } else {
