@@ -2542,8 +2542,8 @@ function renderDrawer() {
       const k = p.kills || 0;
       return `<div class="lg"><span class="sw" style="background:${colors[p.id] || '#999'}"></span><span class="grow">${esc(p.name)} · ${fmt(p.chips)}</span><span class="sk">${k ? '💀'.repeat(Math.min(k, 5)) + `<i>×${k}</i>` : '<i>–</i>'}</span></div>`;
     }).join('');
-    body.innerHTML = `<div class="coinbox" style="margin-top:0"><h4>📈 กราฟชิป</h4>${chartSVG(s, colors)}</div>
-      <div class="bi"><h4>${T ? 'ยอดบายอินรวม (฿)' : 'ยอดบายอินรวม'}</h4>${rows}</div>
+    body.innerHTML = `<div class="bi"><h4>${T ? 'ยอดบายอินรวม (฿)' : 'ยอดบายอินรวม'}</h4>${rows}</div>
+      <div class="coinbox"><h4>📈 กราฟชิป</h4>${chartSVG(s, colors)}</div>
       <div class="coinbox"><h4>💀 ตบเกรียนแตก</h4>${lg}</div>`;
     if ($('#dRes')) $('#dRes').onclick = () => showResult(s.tourney.result, true);
   } else {
