@@ -11,6 +11,16 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" href="/icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PokerPEPAE&amp;Fri">
+<meta property="og:title" content="PokerPEPAE&amp;Fri">
+<meta property="og:description" content="Texas Hold'em เปเป้และผองเพื่อน">
+<meta property="og:image" content="https://pokerpepae-fri.onrender.com/share.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://pokerpepae-fri.onrender.com/share.png">
 <title>PokerPEPAE&amp;Fri</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -515,13 +525,13 @@ html,body,*{touch-action:manipulation}
 .bubble.stkb .stk img.cust[src*="/42.webp"],.bubble.stkb .stk img.cust[src*="/42_end.jpg"]{width:150px;height:auto;max-width:none}
 .bubble.stkb .stk img.cust[src*="/46.png"],.bubble.stkb .stk img.cust[src*="/47.png"],.bubble.stkb .stk img.cust[src*="/48.png"],.bubble.stkb .stk img.cust[src*="/49.png"]{height:100px;max-width:145px}
 .bubble.stkb .stk img.cust[src*="/36.png"]{height:62px;max-width:90px}
-.bubble.stkb .stk img.cust[src*="/38.png"],.bubble.stkb .stk img.cust[src*="/39.png"],.bubble.stkb .stk img.cust[src*="/40.png"],.bubble.stkb .stk img.cust[src*="/41.png"],.bubble.stkb .stk img.cust[src*="/43.png"],.bubble.stkb .stk img.cust[src*="/44.png"]{height:67px;max-width:97px}
+.bubble.stkb .stk img.cust[src*="/38.png"],.bubble.stkb .stk img.cust[src*="/39.png"],.bubble.stkb .stk img.cust[src*="/40.png"],.bubble.stkb .stk img.cust[src*="/41.png"],.bubble.stkb .stk img.cust[src*="/43.png"],.bubble.stkb .stk img.cust[src*="/44.png"]{height:100px;max-width:145px}
 .chatl .m .stk img.cust[src*="/29.png"],.chatl .m .stk img.cust[src*="/33.png"],.chatl .m .stk img.cust[src*="/34.png"],.chatl .m .stk img.cust[src*="/35.png"],.chatl .m .stk img.cust[src*="/37.png"]{height:96px;max-width:140px}
 .chatl .m .stk img.cust[src*="/42.webp"],.chatl .m .stk img.cust[src*="/42_end.jpg"]{width:96px;height:auto;max-width:none}
 .chatl .m .stk img.cust[src*="/46.png"]{width:70px;height:auto;max-width:none}
 .chatl .m .stk img.cust[src*="/47.png"],.chatl .m .stk img.cust[src*="/48.png"],.chatl .m .stk img.cust[src*="/49.png"]{height:88px;width:auto;max-width:none}
 .chatl .m .stk img.cust[src*="/36.png"]{height:48px;max-width:70px}
-.chatl .m .stk img.cust[src*="/38.png"],.chatl .m .stk img.cust[src*="/39.png"],.chatl .m .stk img.cust[src*="/40.png"],.chatl .m .stk img.cust[src*="/41.png"],.chatl .m .stk img.cust[src*="/43.png"],.chatl .m .stk img.cust[src*="/44.png"]{width:47px;height:auto;max-width:none}
+.chatl .m .stk img.cust[src*="/38.png"],.chatl .m .stk img.cust[src*="/39.png"],.chatl .m .stk img.cust[src*="/40.png"],.chatl .m .stk img.cust[src*="/41.png"],.chatl .m .stk img.cust[src*="/43.png"],.chatl .m .stk img.cust[src*="/44.png"]{width:70px;height:auto;max-width:none}
 .banner .cdbig{position:relative;top:5px}
 .revbar{position:absolute;height:3px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;pointer-events:none}
 .revbar i{display:block;height:100%;width:100%;background:var(--gold);border-radius:3px;transform-origin:left;animation:revfill linear forwards}
@@ -2386,6 +2396,17 @@ function saveHist(r, code, myName) {
   ls('pp_tour_hist', JSON.stringify(list.slice(0, 60)));
 }
 const tourKey = (r) => r.code + ':' + r.startedAt;
+// เปิดเว็บมาแล้วอัปโหลดผลทัวร์ที่เครื่องนี้มีแต่เซิร์ฟเวอร์ไม่มี (เช่นหลังเซิร์ฟเวอร์รีสตาร์ท) ให้คนอื่นเห็นทันที ไม่ต้องรอเปิดหน้าประวัติ
+async function syncTours() {
+  try {
+    const local = loadHist(); if (!local.length) return;
+    const d = await (await fetch('/api/tours')).json();
+    const srv = new Set((d.tours || []).map(tourKey));
+    const up = local.filter((r) => !srv.has(tourKey(r))).slice(0, 60).map((r) => { const c = { ...r }; delete c.myName; delete c.savedAt; return c; });
+    if (up.length) await fetch('/api/tours/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tours: up }) });
+  } catch (e) { /* ไม่เป็นไร ลองใหม่รอบหน้า */ }
+}
+setTimeout(syncTours, 2500);
 async function showHist() {
   const local = loadHist();
   renderHist(local, true);
@@ -2406,7 +2427,7 @@ function renderHist(list, first) {
     const mine = r.rows.find((x) => x.name === r.myName);
     return `<div class="hrec" data-i="${i}"><b>${dt(r.startedAt || r.endedAt)}</b> · ห้อง ${esc(r.code)}<small>${r.startedAt ? 'เริ่ม ' + dt(r.startedAt) + ' · จบ ' + dt(r.endedAt) + '<br>' : ''}${r.rows.length} คน · รางวัลรวม ${fmt(r.pool)}฿ · ผู้ชนะ ${esc(r.rows[0] ? r.rows[0].name : '-')}${mine ? ` · คุณได้อันดับ ${mine.place}${mine.prize ? ' (' + fmt(mine.prize) + '฿)' : ''} · ส่วนต่าง ${((mine.prize || 0) - mine.buyIns * r.buyInAmount) > 0 ? '+' : ''}${fmt((mine.prize || 0) - mine.buyIns * r.buyInAmount)}฿` : ''}</small></div>`;
   }).join('');
-  $('#resBox').innerHTML = `<h3>🏆 ประวัติทัวร์นาเมนต์</h3><div class="sub" style="margin:-4px 0 8px">เปิดสาธารณะ · ใครก็ดูได้ทุกแมตช์</div>${items || '<p class="hint">ยังไม่มีประวัติ — เล่นทัวร์นาเมนต์จนจบแล้วจะบันทึกไว้ที่นี่ (เก็บในเครื่องนี้)</p>'}<button class="b ghost full" id="resClose" style="margin-top:10px">ปิด</button>`;
+  $('#resBox').innerHTML = `<h3>🏆 ประวัติทัวร์นาเมนต์</h3>${items || '<p class="hint">ยังไม่มีประวัติ — เล่นทัวร์นาเมนต์จนจบแล้วจะบันทึกไว้ที่นี่ (เก็บในเครื่องนี้)</p>'}<button class="b ghost full" id="resClose" style="margin-top:10px">ปิด</button>`;
   $('#resModal').classList.add('on');
   $('#resClose').onclick = () => $('#resModal').classList.remove('on');
   $('#resBox').querySelectorAll('.hrec').forEach((el) => {
