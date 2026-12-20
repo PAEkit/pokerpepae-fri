@@ -665,6 +665,10 @@ html,body,*{touch-action:manipulation}
 body,body[data-th="tour"],body[data-th="frz"]{background:linear-gradient(rgba(8,8,9,.25),rgba(8,8,9,.55)),url(/bgtile.png) 0 0/288px 72px #101011!important}
 html{background:#101011}
 .panel{background:linear-gradient(#1b1b1d,#101011)!important}
+/* หน้า lobby ใช้ธีมสีเดิมของแต่ละโหมด (เขียว/น้ำเงิน/แดง) */
+body[data-scr="lobby"]{background:radial-gradient(120% 80% at 50% 0%,#0f3a2b 0%,#07241b 60%)!important}
+body[data-scr="lobby"][data-th="tour"]{background:radial-gradient(120% 80% at 50% 0%,#10253d 0%,#071627 60%)!important}
+body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50% 0%,#3d1010 0%,#270707 60%)!important}
 </style>
 </head>
 <body>
@@ -931,6 +935,7 @@ function cardEl(c, cls = '', style = '') {
 function show(id) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id);
   if (id !== 'lobby') delete document.body.dataset.th;
+  document.body.dataset.scr = id;
   if (id === 'home') { lastRoomsTxt = null; loadRooms(); }
 }
 const nameOf = (id) => { const p = state && state.players.find((q) => q.id === id); return p ? p.name : '?'; };
