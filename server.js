@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { Room, UserError } = require('./lib/game');
 const { Store } = require('./lib/store');
 const store = new Store();
+store.init(); // ถ้าตั้ง DATABASE_URL จะโหลด/บันทึกประวัติกับ Neon
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -321,3 +322,6 @@ if (require.main === module) {
   server.listen(PORT, () => console.log(`PokerPEPAE&Fri กำลังทำงานที่พอร์ต ${PORT}`));
 }
 module.exports = { server, rooms };
+
+// Render ส่ง SIGTERM ตอน deploy ใหม่: ส่งประวัติที่ค้างอยู่ขึ้นฐานข้อมูลก่อนปิด
+process.on('SIGTERM', () => { Promise.race([store.flushDb(), new Promise((ok) => setTimeout(ok, 4000))]).finally(() => process.exit(0)); });
