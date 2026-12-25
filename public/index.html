@@ -687,14 +687,7 @@ body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50%
 .xm .rbx.rbs .sp{background:url(/xm/tree.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important;filter:grayscale(1) opacity(.22)}
 .xm .rbx.rbs .spw.on{filter:drop-shadow(0 0 5px rgba(255,214,90,.5))}
 .xm .rbx.rbs .spw.on .sp{filter:none}
-#xmLights{position:fixed;left:0;right:0;top:0;height:16px;z-index:45;pointer-events:none;display:none;justify-content:space-around;padding:0 4px;overflow:hidden}
-.xm #xmLights{display:flex}
-#xmLights i{display:block;width:6px;height:9px;margin-top:3px;border-radius:50% 50% 55% 55%;background:var(--c);box-shadow:0 0 6px 1px var(--c);animation:xmtw 2.4s ease-in-out infinite;animation-delay:var(--d);position:relative}
-#xmLights i::before{content:"";position:absolute;left:1px;top:-4px;width:4px;height:4px;background:#3b4a42;border-radius:1px}
-#xmLights i:nth-child(odd){margin-top:6px}
-@keyframes xmtw{0%,100%{opacity:1}50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){#xmLights i{animation:none}}
-</style>
+@media (prefers-reduced-motion:reduce){</style>
 </head>
 <body>
 <div id="app">
@@ -702,7 +695,7 @@ body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50%
   <!-- หน้าแรก -->
   <section id="home" class="screen">
     <div class="pad">
-      <div class="homebar"><button class="ic" id="btnHist" aria-label="ประวัติทัวร์นาเมนต์">🏆</button><button class="ic" id="btnWeek" aria-label="สถิติรายสัปดาห์">📅</button><button class="ic" id="btnSnd2" aria-label="ตั้งค่า">⚙️</button></div>
+      <div class="homebar"><button class="ic" id="btnHist" aria-label="ประวัติทัวร์นาเมนต์">🏆</button><button class="ic" id="btnWeek" aria-label="สถิติรายสัปดาห์"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-4px"><rect x="2.5" y="13" width="5.6" height="8.5" rx="1.4" fill="#34c759"/><rect x="9.2" y="2.5" width="5.6" height="19" rx="1.4" fill="#ff9f0a"/><rect x="15.9" y="8" width="5.6" height="13.5" rx="1.4" fill="#2f9bff"/></svg></button><button class="ic" id="btnSnd2" aria-label="ตั้งค่า">⚙️</button></div>
       <div class="logo">
         <div class="suits">♠ ♥ ♦ ♣</div>
         <h1>PokerPEPAE&amp;Fri</h1>
@@ -2506,10 +2499,9 @@ function weekStats(list, w) {
 function renderWeek(list, w) {
   const cur = weekOf(Date.now()), st = weekStats(list, w), s0 = weekStart(w), medal = ['🥇', '🥈', '🥉'];
   const body = st.rows.length ? st.rows.map((o, i) => `<tr><td>${medal[i] || i + 1}</td><td class="wn">${esc(o.name)}</td><td><b>${o.w1}</b></td><td>${o.w2}</td><td>${o.w3}</td><td>${o.n}</td><td style="color:${o.net > 0 ? '#7be08a' : o.net < 0 ? '#ff8a8a' : 'inherit'}">${o.net > 0 ? '+' : ''}${o.net.toLocaleString()}</td><td>${o.kills ? '💀' + o.kills : '-'}</td></tr>`).join('') : '<tr><td colspan="8" class="hint" style="padding:18px 0">ยังไม่มีแมตช์ในสัปดาห์นี้</td></tr>';
-  $('#resBox').innerHTML = `<h3>📅 สถิติ WEEK ${w}</h3>
+  $('#resBox').innerHTML = `<h3><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-4px"><rect x="2.5" y="13" width="5.6" height="8.5" rx="1.4" fill="#34c759"/><rect x="9.2" y="2.5" width="5.6" height="19" rx="1.4" fill="#ff9f0a"/><rect x="15.9" y="8" width="5.6" height="13.5" rx="1.4" fill="#2f9bff"/></svg> สถิติ WEEK ${w}</h3>
     <div class="row" style="align-items:center;justify-content:space-between;margin:2px 0 8px"><button class="b ghost" style="flex:none;width:46px;padding:8px 0" id="wkPrev" ${w <= WEEK0_NO ? 'disabled' : ''}>‹</button><div style="text-align:center;font-size:13px;line-height:1.35;flex:1"><b>WEEK ${w}${w === cur ? ' · สัปดาห์นี้' : ''}</b><br><small>${dShort(s0)} – ${dShort(s0 + 6 * 86400000)} · ${st.games} แมตช์</small></div><button class="b ghost" style="flex:none;width:46px;padding:8px 0" id="wkNext" ${w >= cur ? 'disabled' : ''}>›</button></div>
     <div style="overflow-x:auto"><table class="wktab"><thead><tr><th></th><th>ชื่อ</th><th>🥇</th><th>🥈</th><th>🥉</th><th>เล่น</th><th>สุทธิ ฿</th><th>Bounty</th></tr></thead><tbody>${body}</tbody></table></div>
-    <p class="hint" style="margin-top:8px">จัดอันดับตามจำนวนครั้งที่ชนะ (เท่ากัน ดูกำไรสุทธิ) · นับเฉพาะ Tournament และ Freezeout · สุทธิ = เงินรางวัล + Bounty − บายอิน</p>
     <button class="b ghost full" id="resClose" style="margin-top:10px">ปิด</button>`;
   $('#resModal').classList.add('on');
   $('#resClose').onclick = () => $('#resModal').classList.remove('on');
@@ -3271,13 +3263,10 @@ $('#sndModal').onclick = (e) => { if (e.target.id === 'sndModal') $('#sndModal')
   } else show('home');
 })();
 </script>
-<div id="xmLights" aria-hidden="true"></div>
 <script>
 // 🎄 ธีมคริสมาสต์: หมวกซานต้า · ต้นคริสมาสต์แทนดอกโพธิ์ดำ · ไฟประดับ · เพลง Jingle Bells · หิมะ
 (function () {
   const get = () => { try { return localStorage.getItem('pp_xmas') !== '0'; } catch (e) { return true; } };
-  const box = document.getElementById('xmLights'), cols = ['#ff4d5e', '#ffd34d', '#4fd18b', '#5ab7ff'];
-  if (box) { const n = Math.max(10, Math.round(window.innerWidth / 30)); for (let i = 0; i < n; i++) { const b = document.createElement('i'); b.style.setProperty('--c', cols[i % 4]); b.style.setProperty('--d', (i * 0.37 % 2.4).toFixed(2) + 's'); box.appendChild(b); } }
   window.ppXmasOn = get;
   window.ppXmas = (v) => {
     try { localStorage.setItem('pp_xmas', v ? '1' : '0'); } catch (e) { /* ไม่เป็นไร */ }
