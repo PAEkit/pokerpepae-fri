@@ -3195,10 +3195,12 @@ function pickHTML(key, label, list) {
 }
 function openSnd() {
   $('#sndBox').innerHTML = `<h3>🔊 ตั้งค่าเสียง</h3>${sndRowHTML('bgm', '🎵', 'เพลงพื้นหลัง')}${sndRowHTML('sfx', '🔔', 'เสียงเอฟเฟกต์')}${sndRowHTML('turn', '⏰', 'เสียงเตือนถึงตา')}${sndRowHTML('voice', '🎙️', 'เสียงไมค์เพื่อน')}
+    <div class="snd-row"><div class="t"><span>❄️ หิมะโปรย</span><button class="tg ${window.ppSnowOn && window.ppSnowOn() ? 'on' : ''}" data-snow="1" aria-label="เปิดปิดหิมะโปรย"></button></div></div>
     <p class="tip" style="font-size:12px;color:var(--mute);margin:8px 0 0">iPhone: ถ้าไม่มีเสียง ลองปิดโหมดเงียบ (สวิตช์ข้างเครื่อง) และเพิ่มระดับเสียงเครื่อง</p>
     <button class="b gold full" id="sndClose" style="margin-top:12px">ตกลง</button>`;
   $('#sndModal').classList.add('on');
   $('#sndClose').onclick = () => $('#sndModal').classList.remove('on');
+  $('#sndBox').querySelectorAll('[data-snow]').forEach((b) => { b.onclick = () => { const v = !b.classList.contains('on'); b.classList.toggle('on', v); window.ppSnow(v); }; });
   $('#sndBox').querySelectorAll('[data-tg]').forEach((b) => { b.onclick = () => { const k = b.dataset.tg; snd.on[k] = !snd.on[k]; b.classList.toggle('on', snd.on[k]); saveSnd(); applySnd(); if (k === 'sfx' && snd.on.sfx) sfx('chip'); if (k === 'turn' && snd.on.turn) sfx('turn'); }; });
   $('#sndBox').querySelectorAll('[data-pk]').forEach((b) => {
     b.onclick = () => {
@@ -3223,6 +3225,38 @@ $('#sndModal').onclick = (e) => { if (e.target.id === 'sndModal') $('#sndModal')
   if (saved && saved.code && saved.token && !(urlRoom && urlRoom.toUpperCase() !== saved.code)) {
     session = saved; show('game'); connect();
   } else show('home');
+})();
+</script>
+<canvas id="snowCv" aria-hidden="true" style="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:46"></canvas>
+<script>
+// ❄ หิมะโปรยเบาๆ ช่วงเทศกาล (ปิดได้ที่ 🔊 ตั้งค่า, เคารพ "ลดการเคลื่อนไหว" ของเครื่อง)
+(function () {
+  const cv = document.getElementById('snowCv'), cx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1, fl = [], raf = 0, last = 0;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const on = () => { try { return localStorage.getItem('pp_snow') !== '0'; } catch (e) { return true; } };
+  function size() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function mk(top) { const r = 0.8 + Math.random() * 1.6; return { x: Math.random() * W, y: top ? -5 - Math.random() * 20 : Math.random() * H, r, v: 12 + r * 7 + Math.random() * 8, ph: Math.random() * 6.28, sw: 8 + Math.random() * 14, a: 0.35 + Math.random() * 0.4 }; }
+  function init() { size(); const n = Math.round(Math.min(48, Math.max(26, W / 8))); fl = Array.from({ length: n }, () => mk(false)); }
+  function frame(t) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
+    cx.clearRect(0, 0, W, H);
+    for (const f of fl) {
+      f.y += f.v * dt; f.ph += dt * 0.7;
+      const x = f.x + Math.sin(f.ph) * f.sw;
+      if (f.y > H + 6) { Object.assign(f, mk(true)); }
+      cx.globalAlpha = f.a; cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x, f.y, f.r, 0, 6.283); cx.fill();
+    }
+    cx.globalAlpha = 1;
+  }
+  function start() { if (raf || reduce || !on() || document.hidden) return; last = performance.now(); raf = requestAnimationFrame(frame); }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; cx.clearRect(0, 0, W, H); }
+  window.ppSnow = (v) => { try { localStorage.setItem('pp_snow', v ? '1' : '0'); } catch (e) { /* ไม่เป็นไร */ } v ? start() : stop(); };
+  window.ppSnowOn = on;
+  window.addEventListener('resize', () => { init(); });
+  document.addEventListener('visibilitychange', () => { document.hidden ? stop() : start(); });
+  init(); start();
 })();
 </script>
 </body>
