@@ -2499,7 +2499,7 @@ function baseName(n) { return String(n || '').replace(/\s+\d+$/, '').trim() || S
 function weekStats(list, w) {
   const m = new Map(); let games = 0;
   for (const r of list) {
-    const t = r.endedAt || r.startedAt || 0;
+    const t = r.startedAt || r.endedAt || 0; // นับสัปดาห์ตามเวลา "เริ่มแมตช์" (แมตช์ที่เริ่มก่อนเที่ยงคืนคืนสุดท้ายของสัปดาห์ ไม่ย้ายไปสัปดาห์ถัดไป)
     if (!t || weekOf(t) !== w || !Array.isArray(r.rows)) continue;
     games++;
     // ในแมตช์เดียว ชื่อซ้ำ (เช่น PepaeS กับ PepaeS 2) รวมเป็นคนเดียว: นับเล่น 1 ครั้ง ใช้อันดับที่ดีที่สุด รวมเงิน/บายอิน/หัว
