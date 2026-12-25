@@ -702,7 +702,7 @@ body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50%
   <!-- หน้าแรก -->
   <section id="home" class="screen">
     <div class="pad">
-      <div class="homebar"><button class="ic" id="btnHist" aria-label="ประวัติทัวร์นาเมนต์">🏆</button><button class="ic" id="btnWeek" aria-label="สถิติรายสัปดาห์">📅</button><button class="ic" id="btnSnd2" aria-label="เสียง">🔊</button></div>
+      <div class="homebar"><button class="ic" id="btnHist" aria-label="ประวัติทัวร์นาเมนต์">🏆</button><button class="ic" id="btnWeek" aria-label="สถิติรายสัปดาห์">📅</button><button class="ic" id="btnSnd2" aria-label="ตั้งค่า">⚙️</button></div>
       <div class="logo">
         <div class="suits">♠ ♥ ♦ ♣</div>
         <h1>PokerPEPAE&amp;Fri</h1>
@@ -778,7 +778,7 @@ body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50%
       <div id="gSeats"></div>
       <div class="shuf" id="shuf"></div>
       <canvas id="fx"></canvas>
-      <button class="ic fab" id="btnSnd" aria-label="เสียง">🔊</button>
+      <button class="ic fab" id="btnSnd" aria-label="ตั้งค่า">⚙️</button>
       <button class="ic fab" id="btnMic" aria-label="ไมค์"></button>
       <button class="ic fab" id="btnTour" aria-label="สถานะบายอินและเงินรางวัล">💰</button>
       <button class="ic fab" id="btnStk" aria-label="สติกเกอร์อารมณ์">😊</button>
@@ -3236,7 +3236,7 @@ function pickHTML(key, label, list) {
   return `<div class="snd-row"><div class="t"><span>🎼 ${label}</span></div><div class="pk">${(list || []).map((x) => `<button class="pkb${snd[key] === x.id ? ' on' : ''}" data-pk="${key}" data-id="${x.id}">${x.name}</button>`).join('')}</div></div>`;
 }
 function openSnd() {
-  $('#sndBox').innerHTML = `<h3>🔊 ตั้งค่าเสียง</h3>${sndRowHTML('bgm', '🎵', 'เพลงพื้นหลัง')}${sndRowHTML('sfx', '🔔', 'เสียงเอฟเฟกต์')}${sndRowHTML('turn', '⏰', 'เสียงเตือนถึงตา')}${sndRowHTML('voice', '🎙️', 'เสียงไมค์เพื่อน')}
+  $('#sndBox').innerHTML = `<h3>⚙️ ตั้งค่า</h3>${sndRowHTML('bgm', '🎵', 'เพลงพื้นหลัง')}${sndRowHTML('sfx', '🔔', 'เสียงเอฟเฟกต์')}${sndRowHTML('turn', '⏰', 'เสียงเตือนถึงตา')}${sndRowHTML('voice', '🎙️', 'เสียงไมค์เพื่อน')}
     <div class="snd-row"><div class="t"><span>🎄 ธีมคริสมาสต์</span><button class="tg ${window.ppXmasOn && window.ppXmasOn() ? 'on' : ''}" data-xm="1" aria-label="เปิดปิดธีมคริสมาสต์"></button></div></div>
     <div class="snd-row"><div class="t"><span>❄️ หิมะโปรย</span><button class="tg ${window.ppSnowOn && window.ppSnowOn() ? 'on' : ''}" data-snow="1" aria-label="เปิดปิดหิมะโปรย"></button></div></div>
     <p class="tip" style="font-size:12px;color:var(--mute);margin:8px 0 0">iPhone: ถ้าไม่มีเสียง ลองปิดโหมดเงียบ (สวิตช์ข้างเครื่อง) และเพิ่มระดับเสียงเครื่อง</p>
@@ -3294,7 +3294,7 @@ $('#sndModal').onclick = (e) => { if (e.target.id === 'sndModal') $('#sndModal')
 (function () {
   const cv = document.getElementById('snowCv'), cx = cv.getContext('2d');
   let W = 0, H = 0, dpr = 1, fl = [], raf = 0, last = 0;
-  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = false; // iPhone ที่เปิด "ลดการเคลื่อนไหว" ก็ยังเห็นหิมะ (เบามาก) — ปิดเองได้ที่ 🔊
   const on = () => { try { return localStorage.getItem('pp_snow') !== '0'; } catch (e) { return true; } };
   function size() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   function mk(top) { const r = 0.8 + Math.random() * 1.6; return { x: Math.random() * W, y: top ? -5 - Math.random() * 20 : Math.random() * H, r, v: 12 + r * 7 + Math.random() * 8, ph: Math.random() * 6.28, sw: 8 + Math.random() * 14, a: 0.35 + Math.random() * 0.4 }; }
@@ -3315,7 +3315,7 @@ $('#sndModal').onclick = (e) => { if (e.target.id === 'sndModal') $('#sndModal')
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; cx.clearRect(0, 0, W, H); }
   window.ppSnow = (v) => { try { localStorage.setItem('pp_snow', v ? '1' : '0'); } catch (e) { /* ไม่เป็นไร */ } v ? start() : stop(); };
   window.ppSnowOn = on;
-  window.addEventListener('resize', () => { init(); });
+  window.addEventListener('resize', () => { if (window.innerWidth !== W) init(); else { H = window.innerHeight; size(); } });
   document.addEventListener('visibilitychange', () => { document.hidden ? stop() : start(); });
   init(); start();
 })();
