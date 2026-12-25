@@ -447,6 +447,7 @@ html,body,*{touch-action:manipulation}
 .top .mid{font-weight:600;color:var(--mute);font-size:14px}
 .xbtn{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:16px;line-height:1;cursor:pointer;z-index:6;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .mbox>.xbtn{float:right;position:sticky;top:0;margin:-4px -6px 0 8px}
+.sheet>.wkb{position:absolute;top:8px;right:50px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.16);display:none;align-items:center;justify-content:center;z-index:6;cursor:pointer;padding:0}.sheet>.wkb.on{display:inline-flex}.sheet .sheettitle.wkp{padding-right:92px}
 .sheet>.xbtn,.stkpop>.xbtn{position:absolute;top:8px;right:10px}
 .sheet .tabs{padding-right:52px}
 .sheet .sheettitle{padding-right:52px}
@@ -723,6 +724,7 @@ body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50%
   <!-- ล็อบบี้ -->
   <section id="lobby" class="screen">
     <div class="pad">
+      <div class="homebar" style="margin-bottom:2px"><button class="ic" id="btnHistL" aria-label="ประวัติทัวร์นาเมนต์">🏆</button><button class="ic" id="btnWeekL" aria-label="สถิติรายสัปดาห์"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-4px"><rect x="2.5" y="13" width="5.6" height="8.5" rx="1.4" fill="#34c759"/><rect x="9.2" y="2.5" width="5.6" height="19" rx="1.4" fill="#ff9f0a"/><rect x="15.9" y="8" width="5.6" height="13.5" rx="1.4" fill="#2f9bff"/></svg></button><button class="ic" id="btnSndL" aria-label="ตั้งค่า">⚙️</button></div>
       <div class="logo" style="margin-bottom:8px"><h1 style="font-size:24px">PokerPEPAE&amp;Fri</h1></div>
       <div class="hint">รหัสห้อง</div>
       <div class="bigcode" id="lbCode"></div>
@@ -785,6 +787,7 @@ body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50%
 <!-- ลิ้นชัก แชท/ประวัติ/ห้อง -->
 <div class="drawer" id="drawer">
   <div class="sheet">
+    <button class="wkb" id="drawWk" aria-label="สถิติรายสัปดาห์"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" style="vertical-align:middle"><rect x="2.5" y="13" width="5.6" height="8.5" rx="1.4" fill="#34c759"/><rect x="9.2" y="2.5" width="5.6" height="19" rx="1.4" fill="#ff9f0a"/><rect x="15.9" y="8" width="5.6" height="13.5" rx="1.4" fill="#2f9bff"/></svg></button>
     <div class="sheettitle" id="sheetTitle">👥 สมาชิกในห้อง</div>
     <div class="tabs" id="tabs">
       <button data-tab="chat" class="on">แชท</button>
@@ -2474,6 +2477,7 @@ function renderHist(list, first) {
   });
 }
 $('#btnHist').onclick = showHist;
+$('#btnHistL').onclick = showHist;
 // ===== สถิติรายสัปดาห์ (ศุกร์→พฤหัส เวลาไทย, WEEK 5 เริ่ม 25 ธ.ค. 2026) นับเฉพาะ Tournament + Freezeout =====
 const WEEK0 = Date.UTC(2026, 11, 24, 17, 0, 0), WEEK0_NO = 5, WEEK_MS = 7 * 86400000; // 25 ธ.ค. 2026 00:00 เวลาไทย
 const weekOf = (ms) => WEEK0_NO + Math.floor((ms - WEEK0) / WEEK_MS);
@@ -2519,6 +2523,8 @@ async function showWeek() {
   } catch (e) { /* ออฟไลน์ ใช้เฉพาะที่เก็บในเครื่อง */ }
 }
 $('#btnWeek').onclick = showWeek;
+$('#btnWeekL').onclick = showWeek;
+$('#drawWk').onclick = showWeek;
 $('#resModal').onclick = (e) => { if (e.target.id === 'resModal') $('#resModal').classList.remove('on'); };
 let resShown = '';
 function checkTourResult(s) {
@@ -2614,6 +2620,7 @@ function renderDrawer() {
   $('#tabs').style.display = solo ? 'none' : '';
   $('#sheetTitle').style.display = solo ? 'block' : 'none';
   $('#sheetTitle').textContent = drawerTab === 'coin' ? 'ยอดบายอินและสถิติ' : '👥 สมาชิกในห้อง';
+  $('#drawWk').classList.toggle('on', drawerTab === 'coin'); $('#sheetTitle').classList.toggle('wkp', drawerTab === 'coin');
   const body = $('#tabbody');
   const s = state; if (!s) return;
   const me = s.players.find((p) => p.id === s.you.id) || {};
@@ -3253,6 +3260,7 @@ function openSnd() {
 }
 $('#btnSnd').onclick = openSnd;
 $('#btnSnd2').onclick = openSnd;
+$('#btnSndL').onclick = openSnd;
 $('#sndModal').onclick = (e) => { if (e.target.id === 'sndModal') $('#sndModal').classList.remove('on'); };
 
 // ---------- เริ่มต้น ----------
