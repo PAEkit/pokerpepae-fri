@@ -599,6 +599,8 @@ html,body,*{touch-action:manipulation}
 .rbx .rbbar i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#f4c95d,#ffe39a);letter-spacing:0}
 .rbx small{font-size:12px!important;color:#e9f3ee!important}
 .rbx.zero small{color:var(--mute)!important}
+.tst .r.pr{height:55px;box-sizing:border-box;padding:0}.rbx.rbs{width:168px!important;display:flex;align-items:center;height:47px;box-sizing:border-box;padding:0 8px 0 4px!important;gap:4px}.rbx.rbs small{flex:1;min-width:0;text-align:center;line-height:1.25;font-size:11.5px!important;white-space:nowrap}.rbx.rbs .sps{flex:none;display:flex;gap:9px;align-items:center;padding-right:2px}.rbx.rbs .spw{display:block;height:21px;width:18px}.rbx.rbs .sp{display:block;width:100%;height:100%;background:rgba(255,255,255,.16);-webkit-mask:url(/spade.png) center/contain no-repeat;mask:url(/spade.png) center/contain no-repeat}.rbx.rbs .spw.on{filter:drop-shadow(0 0 6px rgba(244,201,93,.55))}.rbx.rbs .spw.on .sp{background:linear-gradient(180deg,#ffe39a,#f4c95d)}
+.rbx .rbdots{display:flex;justify-content:center;gap:12px;margin-bottom:6px}.rbx .rbdots i{display:block;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.14);border:1.5px solid var(--line);letter-spacing:0}.rbx .rbdots i.on{background:radial-gradient(circle at 35% 30%,#ffe39a,#f4c95d);border-color:#f4c95d;box-shadow:0 0 6px rgba(244,201,93,.55)}
 .acts.waitrow{align-items:flex-end;justify-content:flex-end}
 /* Auto Fold: ปุ่มเล็กมุมซ้ายล่างสุดของช่อง Action เห็นทุกช่วงยกเว้นตอนถึงตาตัวเอง คงสถานะไว้จนกดปิด */
 .panel{position:relative}
@@ -674,6 +676,7 @@ body[data-scr="lobby"]{background:radial-gradient(120% 80% at 50% 0%,#0f3a2b 0%,
 body[data-scr="lobby"][data-th="tour"]{background:radial-gradient(120% 80% at 50% 0%,#10253d 0%,#071627 60%)!important}
 body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50% 0%,#3d1010 0%,#270707 60%)!important}
 </style>
+<style>.wktab{width:100%;border-collapse:collapse;font-size:12px;text-align:center}.wktab th,.wktab td{padding:5px 3px;border-bottom:1px solid rgba(255,255,255,.12)}.wktab th{font-weight:600;opacity:.8}.wktab td.wn{text-align:left;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
 </head>
 <body>
 <div id="app">
@@ -681,7 +684,7 @@ body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50%
   <!-- หน้าแรก -->
   <section id="home" class="screen">
     <div class="pad">
-      <div class="homebar"><button class="ic" id="btnHist" aria-label="ประวัติทัวร์นาเมนต์">🏆</button><button class="ic" id="btnSnd2" aria-label="เสียง">🔊</button></div>
+      <div class="homebar"><button class="ic" id="btnHist" aria-label="ประวัติทัวร์นาเมนต์">🏆</button><button class="ic" id="btnWeek" aria-label="สถิติรายสัปดาห์">📅</button><button class="ic" id="btnSnd2" aria-label="เสียง">🔊</button></div>
       <div class="logo">
         <div class="suits">♠ ♥ ♦ ♣</div>
         <h1>PokerPEPAE&amp;Fri</h1>
@@ -2200,7 +2203,8 @@ function renderTourStatus() {
     const st = p.out ? `💀 ${p.left ? 'ออกจากห้อง · ' : ''}ตกรอบ อันดับ ${p.place}` : p.chips === 0 && !FZ ? '⏳ รอบายอินเพิ่ม' : '🟢 ยังอยู่ในเกม';
     const lf = p.out ? 0 : left;
     const pct = T.maxRebuys ? Math.round((lf / T.maxRebuys) * 100) : 0;
-    return `<div class="r${p.out ? ' out' : ''}"><span class="nm">${esc(p.name)}${p.id === s.you.id ? ' (คุณ)' : ''}<small>${st}</small></span>${FZ ? `<span class="rbx"><small>บายอิน ${fmt(T.buyIn)} ฿</small></span>` : `<span class="rbx${lf ? '' : ' zero'}" title="บายอินเหลือ ${lf}/${T.maxRebuys}"><span class="rbbar"><i style="width:${pct}%"></i></span><small>บายอินแล้ว ${used} ครั้ง · ${fmt(T.buyIn * used)} ฿</small></span>`}</div>`;
+    const sps = Array.from({ length: T.maxRebuys || 0 }, (_, k) => `<span class="spw${k < lf ? ' on' : ''}"><i class="sp"></i></span>`);
+    return `<div class="r pr${p.out ? ' out' : ''}"><span class="nm">${esc(p.name)}${p.id === s.you.id ? ' (คุณ)' : ''}<small>${st}</small></span>${FZ ? `<span class="rbx"><small>บายอิน ${fmt(T.buyIn)} ฿</small></span>` : `<span class="rbx rbs${lf ? '' : ' zero'}" title="บายอินเหลือ ${lf}/${T.maxRebuys}"><small>บายอินแล้ว ${used} ครั้ง<br>${fmt(T.buyIn * used)} ฿</small><span class="sps">${sps.join('')}</span></span>`}</div>`;
   }).join('');
   const medals = ['🥇', '🥈', '🥉'];
   const prz = (T.prizes || []).map((a, i) => `<div class="r"><span style="font-size:22px;width:30px;text-align:center">${medals[i]}</span><span class="nm">อันดับ ${i + 1} · ${(FZ ? [50, 30, 20] : [55, 30, 15])[i]}%</span><span class="pz">${fmt(a)} ฿</span></div>`).join('');
@@ -2459,6 +2463,52 @@ function renderHist(list, first) {
   });
 }
 $('#btnHist').onclick = showHist;
+// ===== สถิติรายสัปดาห์ (ศุกร์→พฤหัส เวลาไทย, WEEK 5 เริ่ม 25 ธ.ค. 2026) นับเฉพาะ Tournament + Freezeout =====
+const WEEK0 = Date.UTC(2026, 11, 24, 17, 0, 0), WEEK0_NO = 5, WEEK_MS = 7 * 86400000; // 25 ธ.ค. 2026 00:00 เวลาไทย
+const weekOf = (ms) => WEEK0_NO + Math.floor((ms - WEEK0) / WEEK_MS);
+const weekStart = (w) => WEEK0 + (w - WEEK0_NO) * WEEK_MS;
+const dShort = (ms) => { try { return new Date(ms).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' }); } catch (e) { return ''; } };
+function weekStats(list, w) {
+  const m = new Map(); let games = 0;
+  for (const r of list) {
+    const t = r.endedAt || r.startedAt || 0;
+    if (!t || weekOf(t) !== w || !Array.isArray(r.rows)) continue;
+    games++;
+    for (const x of r.rows) {
+      const o = m.get(x.name) || { name: x.name, n: 0, w1: 0, w2: 0, w3: 0, net: 0, kills: 0 };
+      o.n++; if (x.place === 1) o.w1++; else if (x.place === 2) o.w2++; else if (x.place === 3) o.w3++;
+      o.net += (x.prize || 0) + (x.bounty || 0) - (x.buyIns || 1) * (r.buyInAmount || 0);
+      o.kills += x.kills || 0;
+      m.set(x.name, o);
+    }
+  }
+  const rows = [...m.values()].sort((a, b) => b.w1 - a.w1 || b.net - a.net || b.w2 - a.w2 || b.w3 - a.w3 || b.n - a.n);
+  return { rows, games };
+}
+function renderWeek(list, w) {
+  const cur = weekOf(Date.now()), st = weekStats(list, w), s0 = weekStart(w), medal = ['🥇', '🥈', '🥉'];
+  const body = st.rows.length ? st.rows.map((o, i) => `<tr><td>${medal[i] || i + 1}</td><td class="wn">${esc(o.name)}</td><td><b>${o.w1}</b></td><td>${o.w2}</td><td>${o.w3}</td><td>${o.n}</td><td style="color:${o.net > 0 ? '#7be08a' : o.net < 0 ? '#ff8a8a' : 'inherit'}">${o.net > 0 ? '+' : ''}${o.net.toLocaleString()}</td><td>${o.kills ? '💀' + o.kills : '-'}</td></tr>`).join('') : '<tr><td colspan="8" class="hint" style="padding:18px 0">ยังไม่มีแมตช์ในสัปดาห์นี้</td></tr>';
+  $('#resBox').innerHTML = `<h3>📅 สถิติ WEEK ${w}</h3>
+    <div class="row" style="align-items:center;justify-content:space-between;margin:2px 0 8px"><button class="b ghost" style="flex:none;width:46px;padding:8px 0" id="wkPrev" ${w <= WEEK0_NO ? 'disabled' : ''}>‹</button><div style="text-align:center;font-size:13px;line-height:1.35;flex:1"><b>WEEK ${w}${w === cur ? ' · สัปดาห์นี้' : ''}</b><br><small>${dShort(s0)} – ${dShort(s0 + 6 * 86400000)} · ${st.games} แมตช์</small></div><button class="b ghost" style="flex:none;width:46px;padding:8px 0" id="wkNext" ${w >= cur ? 'disabled' : ''}>›</button></div>
+    <div style="overflow-x:auto"><table class="wktab"><thead><tr><th></th><th>ชื่อ</th><th>🥇</th><th>🥈</th><th>🥉</th><th>เล่น</th><th>สุทธิ ฿</th><th>Bounty</th></tr></thead><tbody>${body}</tbody></table></div>
+    <p class="hint" style="margin-top:8px">จัดอันดับตามจำนวนครั้งที่ชนะ (เท่ากัน ดูกำไรสุทธิ) · นับเฉพาะ Tournament และ Freezeout · สุทธิ = เงินรางวัล + Bounty − บายอิน</p>
+    <button class="b ghost full" id="resClose" style="margin-top:10px">ปิด</button>`;
+  $('#resModal').classList.add('on');
+  $('#resClose').onclick = () => $('#resModal').classList.remove('on');
+  $('#wkPrev').onclick = () => renderWeek(list, w - 1);
+  $('#wkNext').onclick = () => renderWeek(list, w + 1);
+}
+async function showWeek() {
+  const local = loadHist();
+  renderWeek(local, weekOf(Date.now()));
+  try {
+    const d = await (await fetch('/api/tours')).json();
+    const seen = new Set(local.map(tourKey));
+    const extra = (d.tours || []).filter((r) => !seen.has(tourKey(r)));
+    if (extra.length && $('#resModal').classList.contains('on') && $('#resBox').querySelector('.wktab')) renderWeek([...local, ...extra], weekOf(Date.now()));
+  } catch (e) { /* ออฟไลน์ ใช้เฉพาะที่เก็บในเครื่อง */ }
+}
+$('#btnWeek').onclick = showWeek;
 $('#resModal').onclick = (e) => { if (e.target.id === 'resModal') $('#resModal').classList.remove('on'); };
 let resShown = '';
 function checkTourResult(s) {
