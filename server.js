@@ -187,17 +187,17 @@ async function handleApi(req, res, url) {
 
   if (route === '/api/create') {
     const entry = createRoom(body.settings || {});
-    const p = entry.room.addPlayer(body.name);
+    const p = entry.room.addPlayer(body.name, null, body.cid);
     return json(res, 200, { code: entry.room.code, token: p.token });
   }
   if (route === '/api/join') {
     const ctx = lookup(body.code, null);
     const rm = ctx.room;
     // ทัวร์นาเมนต์เริ่มแล้ว: ให้ผู้เข้าใหม่ยืนยันหลังอ่านกฎก่อน (คนเดิมที่กลับเข้าห้องไม่ต้อง)
-    if (rm.tour && rm.tour.started && rm.lateOpen() && !body.confirm && !(body.token && rm.playerByToken(body.token))) {
+    if (rm.tour && rm.tour.started && rm.lateOpen() && !body.confirm && !(body.token && rm.playerByToken(body.token)) && !rm.playerByCid(body.cid)) {
       return json(res, 200, { needConfirm: true, code: rm.code, tourney: { buyIn: rm.settings.buyIn, bountyEach: rm.bountyPerHead(), freezeout: !!rm.settings.freezeout } });
     }
-    const p = rm.addPlayer(body.name, body.token);
+    const p = rm.addPlayer(body.name, body.token, body.cid);
     return json(res, 200, { code: ctx.room.code, token: p.token });
   }
 

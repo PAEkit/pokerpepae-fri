@@ -1,0 +1,12 @@
+'use strict';
+const assert = require('assert');
+const { Room } = require('../lib/game');
+const room = new Room('T', { startChips: 1000, sb: 5, bb: 10, turnTime: 0 }, { shuffleEvery: 0, nextHandDelay: 1e9, runoutDelay: 0, runoutFirstDelay: 0, resumeDelay: 0 });
+const a = room.addPlayer('PepaeS', null, 'dev1');
+assert.strictEqual(room.addPlayer('PepaeS', null, 'dev1'), a, 'กดรัวจากเครื่องเดิม ต้องได้ผู้เล่นคนเดิม');
+assert.strictEqual(room.addPlayer('PepaeS', null, 'dev1'), a);
+const b = room.addPlayer('PepaeS', null, 'dev2');
+assert.notStrictEqual(a, b, 'คนละเครื่อง ต้องเป็นคนละคน (ชื่อซ้ำต่อเลข)');
+assert.strictEqual(b.name, 'PepaeS 2');
+assert.strictEqual(room.players.length, 2);
+console.log('JOIN DEDUPE TESTS PASSED');

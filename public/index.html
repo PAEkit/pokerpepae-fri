@@ -891,6 +891,8 @@ function ls(k, v) {
   try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ใช้ไม่ได้ก็ข้าม */ }
   return null;
 }
+// รหัสประจำเครื่อง (ไม่เปลี่ยน) ส่งไปกับการเข้าห้อง เพื่อไม่ให้กดรัวแล้วกลายเป็นผู้เล่นหลายคน
+const CID = (() => { let c = ls('pp_cid'); if (!c) { c = Math.random().toString(36).slice(2) + Date.now().toString(36); ls('pp_cid', c); } return c; })();
 let toastT;
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
@@ -1007,19 +1009,22 @@ $('#btnCreateOk').onclick = async () => {
   if (tour) Object.assign(settings, { tournament: true, buyIn: Number($('#sBuy').value), levelHands: Number($('#sLevel').value) });
   if (frz) Object.assign(settings, { tournament: true, freezeout: true, buyIn: Number($('#sFBuy').value), levelHands: Number($('#sFMode').value), startChips: 10000 });
   try {
-    const d = await api('create', { name, settings });
+    const d = await api('create', { name, settings, cid: CID });
     startSession(d);
   } catch (e) { /* แจ้งไปแล้ว */ }
 };
+let joining = false;
 async function doJoin(code) {
+  if (joining) return; // กำลังเข้าห้องอยู่ ไม่รับการกดซ้ำ
   const name = getName(); if (!name) return;
+  joining = true; setTimeout(() => { joining = false; }, 6000);
   const saved = JSON.parse(ls('pp_session') || 'null');
   try {
     const tok = saved && saved.code === code ? saved.token : undefined;
-    const d = await api('join', { code, name, token: tok });
+    const d = await api('join', { code, name, token: tok, cid: CID });
     if (d.needConfirm) {
       showRules({ tourney: d.tourney }, async () => {
-        try { const d2 = await api('join', { code, name, token: tok, confirm: true }); rulesShown.add(d2.code); startSession(d2); } catch (e) { /* แจ้งไปแล้ว */ }
+        try { const d2 = await api('join', { code, name, token: tok, confirm: true, cid: CID }); rulesShown.add(d2.code); startSession(d2); } catch (e) { /* แจ้งไปแล้ว */ }
       });
       return;
     }
@@ -1669,7 +1674,7 @@ async function specJoinGo(confirmed) {
   ls('pp_name', name);
   const old = session;
   try {
-    const d = await api('join', { code: old.code, name, confirm: confirmed });
+    const d = await api('join', { code: old.code, name, confirm: confirmed, cid: CID });
     rulesShown.add(d.code);
     api('leave', old).catch(() => {}); // เอาตัวเองออกจากรายชื่อผู้ชม
     startSession(d);
@@ -2486,13 +2491,21 @@ const WEEK0 = Date.UTC(2026, 11, 24, 17, 0, 0), WEEK0_NO = 5, WEEK_MS = 7 * 8640
 const weekOf = (ms) => WEEK0_NO + Math.floor((ms - WEEK0) / WEEK_MS);
 const weekStart = (w) => WEEK0 + (w - WEEK0_NO) * WEEK_MS;
 const dShort = (ms) => { try { return new Date(ms).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' }); } catch (e) { return ''; } };
+function baseName(n) { return String(n || '').replace(/\s+\d+$/, '').trim() || String(n || ''); } // "PepaeS 2" → "PepaeS"
 function weekStats(list, w) {
   const m = new Map(); let games = 0;
   for (const r of list) {
     const t = r.endedAt || r.startedAt || 0;
     if (!t || weekOf(t) !== w || !Array.isArray(r.rows)) continue;
     games++;
+    // ในแมตช์เดียว ชื่อซ้ำ (เช่น PepaeS กับ PepaeS 2) รวมเป็นคนเดียว: นับเล่น 1 ครั้ง ใช้อันดับที่ดีที่สุด รวมเงิน/บายอิน/หัว
+    const g = new Map();
     for (const x of r.rows) {
+      const k = baseName(x.name), a = g.get(k);
+      if (!a) g.set(k, { name: k, place: x.place || 99, prize: x.prize || 0, bounty: x.bounty || 0, buyIns: x.buyIns || 1, kills: x.kills || 0 });
+      else { a.place = Math.min(a.place, x.place || 99); a.prize += x.prize || 0; a.bounty += x.bounty || 0; a.buyIns += x.buyIns || 1; a.kills += x.kills || 0; }
+    }
+    for (const x of g.values()) {
       const o = m.get(x.name) || { name: x.name, n: 0, w1: 0, w2: 0, w3: 0, net: 0, kills: 0 };
       o.n++; if (x.place === 1) o.w1++; else if (x.place === 2) o.w2++; else if (x.place === 3) o.w3++;
       o.net += (x.prize || 0) + (x.bounty || 0) - (x.buyIns || 1) * (r.buyInAmount || 0);
