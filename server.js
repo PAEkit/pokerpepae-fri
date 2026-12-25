@@ -66,12 +66,12 @@ function json(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-function readBody(req) {
+function readBody(req, limit = 10000) {
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (ch) => {
       data += ch;
-      if (data.length > 10000) { reject(new UserError('ข้อมูลใหญ่เกินไป')); req.destroy(); }
+      if (data.length > limit) { reject(new UserError('ข้อมูลใหญ่เกินไป')); req.destroy(); }
     });
     req.on('end', () => {
       try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(new UserError('ข้อมูลไม่ถูกต้อง')); }
@@ -174,7 +174,7 @@ async function handleApi(req, res, url) {
   if (req.method === 'GET' && route === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size });
 
   if (req.method !== 'POST') throw new UserError('ไม่พบหน้านี้', 404);
-  const body = await readBody(req);
+  const body = await readBody(req, route === '/api/tours/sync' ? 600000 : 10000); // ผลทัวร์พร้อมกราฟชิปใหญ่กว่า 10KB
 
   if (route === '/api/tours/sync') { // เครื่องผู้เล่นอัปโหลดผลเก่าที่เซิร์ฟเวอร์ไม่มี (กรณีเซิร์ฟเวอร์รีสตาร์ท)
     let n = 0;

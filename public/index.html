@@ -535,9 +535,9 @@ html,body,*{touch-action:manipulation}
 .chatl .m .stk img.cust[src*="/47.png"],.chatl .m .stk img.cust[src*="/48.png"],.chatl .m .stk img.cust[src*="/49.png"],.chatl .m .stk img.cust[src*="/50.png"],.chatl .m .stk img.cust[src*="/51.png"],.chatl .m .stk img.cust[src*="/52.png"],.chatl .m .stk img.cust[src*="/54.png"],.chatl .m .stk img.cust[src*="/55.png"],.chatl .m .stk img.cust[src*="/56.png"],.chatl .m .stk img.cust[src*="/57.png"]{height:88px;width:auto;max-width:none}
 .chatl .m .stk img.cust[src*="/53.png"]{height:132px;width:auto;max-width:none}
 .chatl .m .stk img.cust[src*="/58.png"],.chatl .m .stk img.cust[src*="/59.png"],.chatl .m .stk img.cust[src*="/60.png"],.chatl .m .stk img.cust[src*="/61.png"],.chatl .m .stk img.cust[src*="/62.png"],.chatl .m .stk img.cust[src*="/63.png"],.chatl .m .stk img.cust[src*="/64.png"],.chatl .m .stk img.cust[src*="/65.png"],.chatl .m .stk img.cust[src*="/66.png"],.chatl .m .stk img.cust[src*="/67.png"],.chatl .m .stk img.cust[src*="/68.png"],.chatl .m .stk img.cust[src*="/69.png"]{height:88px;width:auto;max-width:none}
-/* 58 ยอมซะเถอะ · 59 มึงท้ากูเหรอ: เล็กลง 50% (โต๊ะ 50px/72px, แชท 44px) */
-.bubble.stkb .stk img.cust[src*="/58.png"],.bubble.stkb .stk img.cust[src*="/59.png"]{height:auto;width:auto;max-height:50px;max-width:72px}
-.chatl .m .stk img.cust[src*="/58.png"],.chatl .m .stk img.cust[src*="/59.png"]{height:44px;width:auto;max-width:none}
+/* 58 ยอมซะเถอะ · 59 มึงท้ากูเหรอ: เล็กลง 50% แล้วใหญ่ขึ้น 30% (โต๊ะ 65px/94px, แชท 57px) */
+.bubble.stkb .stk img.cust[src*="/58.png"],.bubble.stkb .stk img.cust[src*="/59.png"]{height:auto;width:auto;max-height:65px;max-width:94px}
+.chatl .m .stk img.cust[src*="/58.png"],.chatl .m .stk img.cust[src*="/59.png"]{height:57px;width:auto;max-width:none}
 .chatl .m .stk img.cust[src*="/36.png"]{height:48px;max-width:70px}
 .chatl .m .stk img.cust[src*="/38.png"],.chatl .m .stk img.cust[src*="/39.png"],.chatl .m .stk img.cust[src*="/40.png"],.chatl .m .stk img.cust[src*="/41.png"],.chatl .m .stk img.cust[src*="/43.png"],.chatl .m .stk img.cust[src*="/44.png"]{width:70px;height:auto;max-width:none}
 .banner .cdbig{position:relative;top:5px}
@@ -2444,8 +2444,12 @@ async function syncTours() {
     const d = await (await fetch('/api/tours')).json();
     const srv = new Set((d.tours || []).map(tourKey));
     const up = local.filter((r) => !srv.has(tourKey(r))).slice(0, 60).map((r) => { const c = { ...r }; delete c.myName; delete c.savedAt; return c; });
-    if (up.length) await fetch('/api/tours/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tours: up }) });
+    await pushTours(up);
   } catch (e) { /* ไม่เป็นไร ลองใหม่รอบหน้า */ }
+}
+// อัปโหลดทีละแมตช์ (แต่ละแมตช์พร้อมกราฟชิปใหญ่ได้หลายสิบ KB ส่งรวมกันแล้วถูกเซิร์ฟเวอร์ปฏิเสธ)
+async function pushTours(up) {
+  for (const r of up) { try { await fetch('/api/tours/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tours: [r] }) }); } catch (e) { /* ลองใหม่รอบหน้า */ } }
 }
 setTimeout(syncTours, 2500);
 async function showHist() {
@@ -2458,7 +2462,7 @@ async function showHist() {
     // อัปโหลดผลที่เครื่องนี้มีแต่เซิร์ฟเวอร์ไม่มี (เช่นเซิร์ฟเวอร์เพิ่งรีสตาร์ท) ให้ทุกคนดูได้
     const srv = new Set((d.tours || []).map(tourKey));
     const up = local.filter((r) => !srv.has(tourKey(r)) || r.chart).slice(0, 60).map((r) => { const c = { ...r }; delete c.myName; delete c.savedAt; return c; });
-    if (up.length) fetch('/api/tours/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tours: up }) }).catch(() => {});
+    if (up.length) pushTours(up);
     const all = [...local, ...extra].sort((a, b) => (b.endedAt || b.startedAt || 0) - (a.endedAt || a.startedAt || 0));
     if (extra.length && $('#resModal').classList.contains('on') && $('#resBox').querySelector('.hrec, .hint')) renderHist(all, false);
   } catch (e) { /* ออฟไลน์ ใช้เฉพาะที่เก็บในเครื่อง */ }
