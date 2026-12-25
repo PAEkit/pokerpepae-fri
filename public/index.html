@@ -677,6 +677,24 @@ body[data-scr="lobby"][data-th="tour"]{background:radial-gradient(120% 80% at 50
 body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50% 0%,#3d1010 0%,#270707 60%)!important}
 </style>
 <style>.wktab{width:100%;border-collapse:collapse;font-size:12px;text-align:center}.wktab th,.wktab td{padding:5px 3px;border-bottom:1px solid rgba(255,255,255,.12)}.wktab th{font-weight:600;opacity:.8}.wktab td.wn{text-align:left;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
+<style id="xmCss">
+/* 🎄 ธีมคริสมาสต์ (เปิด/ปิดที่ 🔊 ตั้งค่า → ธีมคริสมาสต์) */
+.xm .seat.me::after{content:"";position:absolute;right:-17px;top:-10px;width:34px;height:26px;background:url(/xm/hat.svg) center/contain no-repeat;transform:rotate(23deg);z-index:6;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
+.xm .dense .seat.me::after{right:-12px;top:-5px;width:28px;height:22px}
+.xm .logo h1{display:table;margin:2px auto 0;position:relative}
+.xm .logo h1::before{content:"";position:absolute;right:-22px;top:-21px;width:44px;height:33px;background:url(/xm/hat.svg) center/contain no-repeat;transform:rotate(22deg);-webkit-text-fill-color:initial;pointer-events:none}
+.xm .rbx.rbs .spw{height:23px;width:20px}
+.xm .rbx.rbs .sp{background:url(/xm/tree.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important;filter:grayscale(1) opacity(.22)}
+.xm .rbx.rbs .spw.on{filter:drop-shadow(0 0 5px rgba(255,214,90,.5))}
+.xm .rbx.rbs .spw.on .sp{filter:none}
+#xmLights{position:fixed;left:0;right:0;top:0;height:16px;z-index:45;pointer-events:none;display:none;justify-content:space-around;padding:0 4px;overflow:hidden}
+.xm #xmLights{display:flex}
+#xmLights i{display:block;width:6px;height:9px;margin-top:3px;border-radius:50% 50% 55% 55%;background:var(--c);box-shadow:0 0 6px 1px var(--c);animation:xmtw 2.4s ease-in-out infinite;animation-delay:var(--d);position:relative}
+#xmLights i::before{content:"";position:absolute;left:1px;top:-4px;width:4px;height:4px;background:#3b4a42;border-radius:1px}
+#xmLights i:nth-child(odd){margin-top:6px}
+@keyframes xmtw{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#xmLights i{animation:none}}
+</style>
 </head>
 <body>
 <div id="app">
@@ -844,7 +862,7 @@ body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50%
 <div class="toast" id="toast"></div>
 
 <script src="/sounds/card.js?v=2"></script>
-<script src="/sounds/bgm.js?v=2"></script>
+<script src="/sounds/bgm.js?v=4"></script>
 <script>
 'use strict';
 const $ = (s) => document.querySelector(s);
@@ -3062,6 +3080,7 @@ function applySnd() {
   const t = ctx.currentTime;
   snd.bgmGain.gain.setTargetAtTime(snd.on.bgm ? snd.vol.bgm * 0.45 : 0, t, 0.08);
   snd.sfxGain.gain.setTargetAtTime(snd.on.sfx ? snd.vol.sfx : 0, t, 0.03);
+  if (fileB.gain) fileB.gain.gain.setTargetAtTime(snd.on.bgm ? snd.vol.bgm : 0, t, 0.08);
   snd.turnGain.gain.setTargetAtTime(snd.on.turn ? snd.vol.turn : 0, t, 0.03);
   applyVoiceVol();
   if (snd.on.bgm && snd.vol.bgm > 0) startBgm(); else stopBgm();
@@ -3099,8 +3118,12 @@ function bgmKick(t) {
 }
 const curTrack = () => (window.BGM_TRACKS || []).find((x) => x.id === snd.track) || (window.BGM_TRACKS || [])[0];
 const BGM_H = { note: bgmNote, hat: bgmHat, kick: bgmKick, mtof, state: {} };
+window.ppXmasMusic = (v) => { snd.track = v ? 'xmas' : 'music'; snd.step = 0; BGM_H.state = {}; saveSnd(); stopBgm(); if (voice.ctx) applySnd(); };
+try { if (localStorage.getItem('pp_xmas') !== '0') snd.track = 'xmas'; } catch (e) { /* ไม่เป็นไร */ }
 function bgmStep(step, t) { const tr = curTrack(); if (tr) tr.step(step, t, BGM_H); }
 function startBgm() {
+  const tr0 = curTrack();
+  if (tr0 && tr0.file) { clearInterval(snd.timer); snd.timer = 0; fileBgm(true); return; }
   if (snd.timer) return;
   const ctx = voice.ctx; if (!ctx) return;
   snd.nextT = ctx.currentTime + 0.15;
@@ -3110,7 +3133,26 @@ function startBgm() {
     while (snd.nextT < c.currentTime + 0.7) { const tr = curTrack(); bgmStep(snd.step, snd.nextT); snd.nextT += 60 / (tr ? tr.bpm : 104) / 2; snd.step++; }
   }, 150);
 }
-function stopBgm() { clearInterval(snd.timer); snd.timer = 0; }
+function stopBgm() { clearInterval(snd.timer); snd.timer = 0; fileBgm(false); }
+// เพลงแบบไฟล์ (เช่น Christmas Jazz): ถอดรหัสครั้งเดียวแล้ววนซ้ำผ่าน Web Audio — คุมระดับเสียงได้บน iPhone
+const fileB = { buf: null, loading: null, src: null, gain: null, file: '' };
+function fileBgm(on) {
+  const ctx = voice.ctx;
+  if (!on) { if (fileB.src) { try { fileB.src.stop(); } catch (e) { /* หยุดแล้ว */ } fileB.src = null; } return; }
+  if (!ctx || fileB.src) return;
+  const tr = curTrack(); if (!tr || !tr.file) return;
+  const go = (buf) => {
+    if (fileB.src || !snd.on.bgm || curTrack() !== tr) return;
+    if (!fileB.gain) { fileB.gain = ctx.createGain(); fileB.gain.connect(snd.master); }
+    fileB.gain.gain.value = snd.vol.bgm;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(fileB.gain); src.start(); fileB.src = src;
+  };
+  if (fileB.buf && fileB.file === tr.file) return go(fileB.buf);
+  if (!fileB.loading) {
+    fileB.loading = fetch(tr.file).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)))
+      .then((b) => { fileB.buf = b; fileB.file = tr.file; fileB.loading = null; if (snd.on.bgm && curTrack() === tr) go(b); }).catch(() => { fileB.loading = null; });
+  }
+}
 
 // เตือนด้วยกระดิ่งทุก 5 วินาที ถ้าถึงตาเราแล้วยังไม่ตัดสินใจ
 let nagT = null, nagKey = '';
@@ -3195,11 +3237,13 @@ function pickHTML(key, label, list) {
 }
 function openSnd() {
   $('#sndBox').innerHTML = `<h3>🔊 ตั้งค่าเสียง</h3>${sndRowHTML('bgm', '🎵', 'เพลงพื้นหลัง')}${sndRowHTML('sfx', '🔔', 'เสียงเอฟเฟกต์')}${sndRowHTML('turn', '⏰', 'เสียงเตือนถึงตา')}${sndRowHTML('voice', '🎙️', 'เสียงไมค์เพื่อน')}
+    <div class="snd-row"><div class="t"><span>🎄 ธีมคริสมาสต์</span><button class="tg ${window.ppXmasOn && window.ppXmasOn() ? 'on' : ''}" data-xm="1" aria-label="เปิดปิดธีมคริสมาสต์"></button></div></div>
     <div class="snd-row"><div class="t"><span>❄️ หิมะโปรย</span><button class="tg ${window.ppSnowOn && window.ppSnowOn() ? 'on' : ''}" data-snow="1" aria-label="เปิดปิดหิมะโปรย"></button></div></div>
     <p class="tip" style="font-size:12px;color:var(--mute);margin:8px 0 0">iPhone: ถ้าไม่มีเสียง ลองปิดโหมดเงียบ (สวิตช์ข้างเครื่อง) และเพิ่มระดับเสียงเครื่อง</p>
     <button class="b gold full" id="sndClose" style="margin-top:12px">ตกลง</button>`;
   $('#sndModal').classList.add('on');
   $('#sndClose').onclick = () => $('#sndModal').classList.remove('on');
+  $('#sndBox').querySelectorAll('[data-xm]').forEach((b) => { b.onclick = () => { const v = !b.classList.contains('on'); b.classList.toggle('on', v); window.ppXmas(v); const sn = $('#sndBox').querySelector('[data-snow]'); if (sn) sn.classList.toggle('on', v); $('#sndBox').querySelectorAll('[data-pk="track"]').forEach((x) => x.classList.toggle('on', x.dataset.id === snd.track)); }; });
   $('#sndBox').querySelectorAll('[data-snow]').forEach((b) => { b.onclick = () => { const v = !b.classList.contains('on'); b.classList.toggle('on', v); window.ppSnow(v); }; });
   $('#sndBox').querySelectorAll('[data-tg]').forEach((b) => { b.onclick = () => { const k = b.dataset.tg; snd.on[k] = !snd.on[k]; b.classList.toggle('on', snd.on[k]); saveSnd(); applySnd(); if (k === 'sfx' && snd.on.sfx) sfx('chip'); if (k === 'turn' && snd.on.turn) sfx('turn'); }; });
   $('#sndBox').querySelectorAll('[data-pk]').forEach((b) => {
@@ -3225,6 +3269,23 @@ $('#sndModal').onclick = (e) => { if (e.target.id === 'sndModal') $('#sndModal')
   if (saved && saved.code && saved.token && !(urlRoom && urlRoom.toUpperCase() !== saved.code)) {
     session = saved; show('game'); connect();
   } else show('home');
+})();
+</script>
+<div id="xmLights" aria-hidden="true"></div>
+<script>
+// 🎄 ธีมคริสมาสต์: หมวกซานต้า · ต้นคริสมาสต์แทนดอกโพธิ์ดำ · ไฟประดับ · เพลง Jingle Bells · หิมะ
+(function () {
+  const get = () => { try { return localStorage.getItem('pp_xmas') !== '0'; } catch (e) { return true; } };
+  const box = document.getElementById('xmLights'), cols = ['#ff4d5e', '#ffd34d', '#4fd18b', '#5ab7ff'];
+  if (box) { const n = Math.max(10, Math.round(window.innerWidth / 30)); for (let i = 0; i < n; i++) { const b = document.createElement('i'); b.style.setProperty('--c', cols[i % 4]); b.style.setProperty('--d', (i * 0.37 % 2.4).toFixed(2) + 's'); box.appendChild(b); } }
+  window.ppXmasOn = get;
+  window.ppXmas = (v) => {
+    try { localStorage.setItem('pp_xmas', v ? '1' : '0'); } catch (e) { /* ไม่เป็นไร */ }
+    document.body.classList.toggle('xm', v);
+    if (window.ppSnow) window.ppSnow(v);
+    if (window.ppXmasMusic) window.ppXmasMusic(v);
+  };
+  document.body.classList.toggle('xm', get());
 })();
 </script>
 <canvas id="snowCv" aria-hidden="true" style="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:46"></canvas>
