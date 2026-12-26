@@ -203,7 +203,7 @@ async function handleApi(req, res, url) {
 
   if (route === '/api/watch') {
     const ctx = lookup(body.code, null);
-    const s = ctx.room.addSpectator(body.name);
+    const s = ctx.room.addSpectator(body.name, body.cid);
     return json(res, 200, { code: ctx.room.code, token: s.token });
   }
 
