@@ -3434,8 +3434,39 @@ $('#sndModal').onclick = (e) => { if (e.target.id === 'sndModal') $('#sndModal')
     document.body.classList.toggle('xm', v);
     if (window.ppSnowRun) window.ppSnowRun();
     if (window.ppXmasMusic) window.ppXmasMusic(v);
+    if (window.ppCatRun) window.ppCatRun();
   };
   document.body.classList.toggle('xm', get());
+})();
+</script>
+<script>
+// 🐱 แมวสวมหมวกซานต้านั่งอยู่ข้างขวาปุ่มสติกเกอร์ (เฉพาะธีมคริสมาสต์ และตอนอยู่หน้าโต๊ะเกม) · กดทะลุได้ ไม่บังการเล่น
+(function () {
+  let el = null, im = null, iv = 0, idle = 0;
+  const on = () => document.body.classList.contains('xm');
+  function place() {
+    const b = document.getElementById('btnStk');
+    const ok = on() && b && b.offsetParent && !document.hidden;
+    const r = ok ? b.getBoundingClientRect() : null;
+    if (!r || r.width < 10) { if (el) el.style.display = 'none'; return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'xmCat';
+      im = document.createElement('img'); im.src = '/xm/cat.png'; im.alt = '';
+      im.style.cssText = 'width:100%;height:100%;display:block;transform-origin:50% 100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))';
+      el.appendChild(im); document.body.appendChild(el);
+    }
+    const H = 70, W = Math.round(H * 103 / 210);
+    el.style.cssText = `position:fixed;left:${Math.round(r.right + 6)}px;top:${Math.round(r.bottom - H + 2)}px;width:${W}px;height:${H}px;z-index:30;pointer-events:none;display:block`;
+  }
+  function twitch() { // นั่งเฉยๆ แล้วเอียงหัวเป็นครั้งคราว
+    if (im && el && el.style.display !== 'none') { try { im.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }], { duration: 1800, easing: 'ease-in-out' }); } catch (e) { /* ไม่เป็นไร */ } }
+    idle = setTimeout(twitch, 8000 + Math.random() * 12000);
+  }
+  window.ppCatRun = () => { place(); if (!on() && el) { el.remove(); el = im = null; } };
+  addEventListener('resize', place);
+  iv = setInterval(place, 1000);
+  idle = setTimeout(twitch, 6000);
+  place();
 })();
 </script>
 <canvas id="snowCv" aria-hidden="true" style="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:46"></canvas>
