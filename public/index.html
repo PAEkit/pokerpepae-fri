@@ -681,7 +681,15 @@ body[data-scr="lobby"][data-th="tour"]{background:radial-gradient(120% 80% at 50
 body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50% 0%,#3d1010 0%,#270707 60%)!important}
 </style>
 <style>.wktab{width:100%;border-collapse:collapse;font-size:12px;text-align:center}.wktab th,.wktab td{padding:5px 3px;border-bottom:1px solid rgba(255,255,255,.12)}.wktab th{font-weight:600;opacity:.8}.wktab td.wn{text-align:left;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
-<style>.thsel{background:#16251f;color:var(--fg,#eee);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px}/* หน้าต่างเลือกบายอิน (หยุดเกมรอ) */
+<style>.thsel{background:#16251f;color:var(--fg,#eee);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px}/* กล่องข้อความแชทของผู้ชม / คนที่ไม่ได้นั่งที่โต๊ะ */
+#spBubs{position:fixed;inset:0;pointer-events:none;z-index:44}
+.spb{position:absolute;background:#fff;color:#111;border-radius:12px;padding:4px 9px;font-size:13px;line-height:1.3;max-width:210px;width:max-content;box-shadow:0 2px 8px rgba(0,0,0,.4);animation:bpop .2s ease-out;overflow-wrap:anywhere}
+.spb::before{content:"";position:absolute;top:-5px;left:var(--tx,50%);margin-left:-5px;border:5px solid transparent;border-top:0;border-bottom-color:#fff}
+.spb b{color:#a8741a;font-weight:700}
+.spb.stk{background:transparent;box-shadow:none;padding:0;text-align:center}
+.spb.stk::before{display:none}
+.spb.stk .nm{font-size:11px;color:#fff;background:rgba(0,0,0,.65);border-radius:8px;padding:0 7px;display:inline-block;margin-bottom:2px}
+/* หน้าต่างเลือกบายอิน (หยุดเกมรอ) */
 .rbdlg{position:fixed;inset:0;z-index:70;display:none;background:rgba(0,0,0,.62);align-items:center;justify-content:center}
 .rbdlg.on{display:flex}
 .rbbox{width:min(88vw,360px);background:linear-gradient(#10382b,#0b241b);border:2px solid var(--gold);border-radius:20px;padding:18px 18px 16px;text-align:center;box-shadow:0 0 0 0 rgba(244,201,93,.5),0 10px 40px rgba(0,0,0,.6);animation:rbpulse 1.4s ease-out infinite}
@@ -1212,7 +1220,7 @@ function onState(s) {
   for (const m of s.chat) {
     if (m.id > lastChatId) {
       if (isSticker(m.text)) playStkSound(Number(m.text.slice(4)));
-      bubbles[m.from] = { id: 'b' + m.id, text: m.text, until: Date.now() + (isSticker(m.text) ? 5500 : 4500) };
+      bubbles[m.from] = { id: 'b' + m.id, name: m.name, text: m.text, until: Date.now() + (isSticker(m.text) ? 5500 : 4500) };
       setTimeout(render, isSticker(m.text) ? 5600 : 4600);
       if (!$('#drawer').classList.contains('on') || drawerTab !== 'chat') unread = true;
     }
@@ -1503,6 +1511,38 @@ async function leaveRoom() {
 }
 
 
+// ---------- กล่องข้อความแชทของผู้ชม ----------
+// นั่งเก้าอี้อยู่ → แสดงใต้เก้าอี้ตัวนั้น / ไม่ได้นั่ง → แสดงใต้ไอคอนสมาชิกห้อง (รูปแบบ "ชื่อ : ข้อความ")
+let spBubKey = '';
+function renderSpBubbles(s) {
+  let box = $('#spBubs');
+  if (!box) { box = document.createElement('div'); box.id = 'spBubs'; document.body.appendChild(box); }
+  const now = Date.now(), seated = new Set((s.players || []).filter((p) => document.querySelector('.seat[data-pid="' + p.id + '"]')).map((p) => p.id));
+  const items = [];
+  for (const id of Object.keys(bubbles)) {
+    const b = bubbles[id]; if (!b || b.until <= now || seated.has(id)) continue;
+    const ci = (s.chairs || []).findIndex((c) => c && c.id === id);
+    items.push({ id, b, ci });
+  }
+  const key = JSON.stringify(items.map((x) => [x.b.id, x.ci])) + innerWidth;
+  if (key === spBubKey && box.childElementCount === items.length) return;
+  spBubKey = key; box.innerHTML = '';
+  const used = {};
+  for (const it of items) {
+    const anchor = it.ci >= 0 ? document.querySelector('#chairs [data-ch="' + it.ci + '"]') : $('#btnRoom');
+    if (!anchor) continue;
+    const r = anchor.getBoundingClientRect(); if (!r.width) continue;
+    const st = isSticker(it.b.text), el = document.createElement('div');
+    el.className = 'spb' + (st ? ' stk' : '');
+    el.innerHTML = st ? `<div class="nm">${esc(it.b.name || '')}</div><div>${msgHTML(it.b.text, it.b.id)}</div>` : `<b>${esc(it.b.name || '')}</b> : ${esc(it.b.text)}`;
+    el.style.visibility = 'hidden'; box.appendChild(el);
+    const w = el.offsetWidth, h = el.offsetHeight, cx = r.left + r.width / 2, k = it.ci >= 0 ? 'c' + it.ci : 'room';
+    const left = Math.max(6, Math.min(innerWidth - w - 6, cx - w / 2));
+    const top = r.bottom + 7 + (used[k] || 0); used[k] = (used[k] || 0) + h + 4;
+    el.style.left = left + 'px'; el.style.top = top + 'px'; el.style.setProperty('--tx', Math.max(10, Math.min(w - 10, cx - left)) + 'px'); el.style.visibility = '';
+  }
+}
+window.addEventListener('resize', () => { spBubKey = ''; if (state) renderSpBubbles(state); });
 // ---------- เก้าอี้ผู้ชม (4 ตัว ข้างโต๊ะ) ----------
 const CH_COL = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ef4444', '#14b8a6'];
 let chairSig = '', chairPrev = [null, null, null, null, null, null, null], chairInit = false;
@@ -1692,6 +1732,7 @@ function renderGame() {
   });
   $('#gSeats').innerHTML = seats;
   renderChairs(s);
+  try { renderSpBubbles(s); } catch (e) { /* ไม่ให้บับเบิลผู้ชมทำให้เกมค้าง */ }
   renderShuffle(s);
   fixShown();
   layoutBets();
@@ -2564,7 +2605,7 @@ function renderHist(list, first) {
 $('#btnHist').onclick = showHist;
 $('#btnHistL').onclick = showHist;
 // ===== สถิติรายสัปดาห์ (ศุกร์→พฤหัส เวลาไทย, WEEK 5 เริ่ม 25 ธ.ค. 2026) นับเฉพาะ Tournament + Freezeout =====
-const WEEK0 = Date.UTC(2026, 11, 24, 17, 0, 0), WEEK0_NO = 5, WEEK_MS = 7 * 86400000; // 25 ธ.ค. 2026 00:00 เวลาไทย
+const WEEK0 = Date.UTC(2026, 11, 24, 21, 0, 0), WEEK0_NO = 5, WEEK_MS = 7 * 86400000; // WEEK 5 เริ่ม ศุกร์ 25 ธ.ค. 2026 04:00 เวลาไทย (รีเซ็ตทุกศุกร์ 04:00)
 const weekOf = (ms) => WEEK0_NO + Math.floor((ms - WEEK0) / WEEK_MS);
 const weekStart = (w) => WEEK0 + (w - WEEK0_NO) * WEEK_MS;
 const dShort = (ms) => { try { return new Date(ms).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' }); } catch (e) { return ''; } };
@@ -2758,8 +2799,8 @@ function renderDrawer() {
     if ($('#dRes')) $('#dRes').onclick = () => showResult(s.tourney.result, true);
   } else {
     body.innerHTML = `<button class="b ghost full" id="dShare">🔗 ส่งลิงก์เชิญเพื่อน (รหัส ${esc(s.code)})</button>
-      <ul class="plist" style="margin-top:10px">${s.players.map((p) => `<li><span class="dot ${p.connected ? '' : 'off'}"></span><span class="grow">${esc(p.name)} · ${fmt(p.chips)}</span>${p.isHost ? '<span class="tag">เจ้าของห้อง</span>' : ''}${me.isHost && p.id !== me.id ? `<button class="b sm ghost" data-kick="${p.id}"${p.isBot ? ' data-bot="1"' : ''}>${p.isBot ? 'เอาบอทออก' : 'เชิญออก'}</button>` : ''}</li>`).join('')}${me.isHost && !s.tourney ? `<li><button class="b sm green full" id="dAddBot"${s.players.length >= 9 ? ' disabled' : ''}>🤖 เพิ่มบอท</button></li>` : ''}${((s.tourney && s.tourney.roster) || []).filter((r) => r.left && !s.players.some((p) => p.id === r.id)).map((r) => `<li style="opacity:.7"><span class="dot off"></span><span class="grow">${esc(r.name)} <i>(ออกจากห้องแล้ว · อันดับ ${r.place})</i></span>${me.isHost ? `<button class="b sm ghost" data-kick="${r.id}">เชิญออก</button>` : ''}</li>`).join('')}</ul>
       ${(s.specList || []).length ? `<div class="vbox"><h4>👁 ผู้ชมที่กำลังดูอยู่ (${s.specList.length})</h4>${s.specList.map((x) => `<div class="vr"><span class="dot ${x.online ? '' : 'off'}"></span><span class="grow">${esc(x.name)}${x.id === s.you.id ? ' (คุณ)' : ''}</span>${x.voice ? `<span>${micIcon(x.voice, x.muted)}</span>` : ''}</div>`).join('')}</div>` : ''}
+      <ul class="plist" style="margin-top:10px">${s.players.map((p) => `<li><span class="dot ${p.connected ? '' : 'off'}"></span><span class="grow">${esc(p.name)} · ${fmt(p.chips)}</span>${p.isHost ? '<span class="tag">เจ้าของห้อง</span>' : ''}${me.isHost && p.id !== me.id ? `<button class="b sm ghost" data-kick="${p.id}"${p.isBot ? ' data-bot="1"' : ''}>${p.isBot ? 'เอาบอทออก' : 'เชิญออก'}</button>` : ''}</li>`).join('')}${me.isHost && !s.tourney ? `<li><button class="b sm green full" id="dAddBot"${s.players.length >= 9 ? ' disabled' : ''}>🤖 เพิ่มบอท</button></li>` : ''}${((s.tourney && s.tourney.roster) || []).filter((r) => r.left && !s.players.some((p) => p.id === r.id)).map((r) => `<li style="opacity:.7"><span class="dot off"></span><span class="grow">${esc(r.name)} <i>(ออกจากห้องแล้ว · อันดับ ${r.place})</i></span>${me.isHost ? `<button class="b sm ghost" data-kick="${r.id}">เชิญออก</button>` : ''}</li>`).join('')}</ul>
       ${voiceBoxHTML(s)}
 `;
     bindVoiceBox(body);
