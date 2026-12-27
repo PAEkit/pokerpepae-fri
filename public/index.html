@@ -681,7 +681,9 @@ body[data-scr="lobby"][data-th="tour"]{background:radial-gradient(120% 80% at 50
 body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50% 0%,#3d1010 0%,#270707 60%)!important}
 </style>
 <style>.wktab{width:100%;border-collapse:collapse;font-size:12px;text-align:center}.wktab th,.wktab td{padding:5px 3px;border-bottom:1px solid rgba(255,255,255,.12)}.wktab th{font-weight:600;opacity:.8}.wktab td.wn{text-align:left;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
-<style>.thsel{background:#16251f;color:var(--fg,#eee);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px}/* กล่องข้อความแชทของผู้ชม / คนที่ไม่ได้นั่งที่โต๊ะ */
+<style>.thsel{background:#16251f;color:var(--fg,#eee);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px}/* คนที่เพิ่งตกรอบ: ค้างโชว์ไพ่จนเริ่มตาใหม่ */
+.seat.elim .plate{filter:grayscale(.55) brightness(.85)}
+/* กล่องข้อความแชทของผู้ชม / คนที่ไม่ได้นั่งที่โต๊ะ */
 #spBubs{position:fixed;inset:0;pointer-events:none;z-index:44}
 .spb{position:absolute;background:#fff;color:#111;border-radius:12px;padding:4px 9px;font-size:13px;line-height:1.3;max-width:210px;width:max-content;box-shadow:0 2px 8px rgba(0,0,0,.4);animation:bpop .2s ease-out;overflow-wrap:anywhere}
 .spb::before{content:"";position:absolute;top:-5px;left:var(--tx,50%);margin-left:-5px;border:5px solid transparent;border-top:0;border-bottom-color:#fff}
@@ -1604,7 +1606,7 @@ function renderGame() {
   eqSync(s);
   delete document.body.dataset.th;
   const me = s.players.find((p) => p.id === s.you.id);
-  const seatList = s.players.filter((p) => !p.out);
+  const seatList = s.players.filter((p) => !p.out || p.linger); // คนที่เพิ่งตกรอบ ค้างโชว์ไพ่ไว้จนเริ่มตาใหม่
   const n = Math.max(1, seatList.length);
   const meIdx = Math.max(0, seatList.indexOf(me)); // ผู้ชม: ให้ผู้เล่นคนแรกอยู่ล่างสุด
   const res = s.result;
@@ -1703,7 +1705,7 @@ function renderGame() {
     const x = Math.min(dense ? 90 : 89.5, Math.max(dense ? 10 : 10.5, 50 + rx * Math.cos(th))), y = 50 + ry * Math.sin(th);
     const isMe = !!me && p.id === me.id;
     const showCards = (!isMe || p.shown) && p.hole.length > 0;
-    const cls = ['seat', isMe ? 'me' : '', p.shown && p.hole.length ? 'mine-shown' : '', s.toAct === p.id && s.phase === 'hand' ? 'turn' : '', p.folded ? 'folded' : '', winIds.has(p.id) ? 'win' : '', leadSet.has(p.id) ? 'lead' : '', voice.speaking.has(p.id) ? 'talking' : ''].join(' ');
+    const cls = ['seat', isMe ? 'me' : '', p.shown && p.hole.length ? 'mine-shown' : '', s.toAct === p.id && s.phase === 'hand' ? 'turn' : '', p.folded ? 'folded' : '', p.linger ? 'elim' : '', winIds.has(p.id) ? 'win' : '', leadSet.has(p.id) ? 'lead' : '', voice.speaking.has(p.id) ? 'talking' : ''].join(' ');
     const bl = []; if (p.isDealer) bl.push(['d', 'D']); if (p.isSB) bl.push(['sb', 'SB']); if (p.isBB) bl.push(['bb', 'BB']);
     const badges = bl.map((x, k) => `<span class="pos ${x[0]}" style="top:${bl.length > 1 ? (dense ? 2 : 4) + k * (dense ? 17 : 21) : (dense ? 16 : 20)}px">${x[1]}</span>`).join('');
     const vm = (s.voice || []).find((m) => m.id === p.id);
@@ -1715,6 +1717,7 @@ function renderGame() {
       else if (!p.inHand) label = 'รอตาหน้า';
     }
     if (res && res.showdown && res.hands[p.id] && !p.folded) label = res.hands[p.id].name;
+    if (p.linger) label = '💀 ตกรอบ';
     if (pdSeat || s.phase === 'shuffle') label = '';
     const off = !p.connected ? '<div class="act off">ออฟไลน์</div>' : (label ? `<div class="act">${esc(label)}</div>` : '');
     const bb = bubbles[p.id] && bubbles[p.id].until > Date.now() ? bubbles[p.id] : null;
@@ -2614,6 +2617,7 @@ const NAME_ALIASES = [
   { to: 'Zuka', re: /zuka|zaku|[ซช]ูก้า|[ซช]ากู้/i },
   { to: 'Ninews', re: /^[^a-z0-9ก-๙]*(ninews?|y[ae]nta4)[^a-z0-9ก-๙]*$/i }, // Ninew / Ninews / Yanta4 (Yenta4)
   { to: 'Bass', re: /^[^a-z0-9ก-๙]*(น[\u0E30-\u0E4E]*ตก|ลาบเลือด|บาส|bass)[^a-z0-9ก-๙]*$/i }, // น้ำตก / ลาบเลือด / บาส / Bass
+  { to: 'PepaeS', re: /^[^a-z0-9ก-๙]*pepaes\s*pc[^a-z0-9ก-๙]*$/i }, // PepaeS PC = PepaeS
   { to: 'ICEWIN', re: /^[^a-z0-9ก-๙]*(icewin|win|news)[^a-z0-9ก-๙]*$/i }, // ตรงชื่อทั้งคำเท่านั้น (ไม่รวม Winner ฯลฯ)
 ];
 function baseName(n) {
@@ -2629,7 +2633,6 @@ function weekStats(list, w) {
     if (WEEK_EXCLUDE.includes(String(r.code || (r.result && r.result.code) || '').toUpperCase())) continue;
     const t = r.startedAt || r.endedAt || 0; // นับสัปดาห์ตามเวลา "เริ่มแมตช์" (แมตช์ที่เริ่มก่อนเที่ยงคืนคืนสุดท้ายของสัปดาห์ ไม่ย้ายไปสัปดาห์ถัดไป)
     if (!t || weekOf(t) !== w || !Array.isArray(r.rows)) continue;
-    games++;
     // ในแมตช์เดียว ชื่อซ้ำ (เช่น PepaeS กับ PepaeS 2) รวมเป็นคนเดียว: นับเล่น 1 ครั้ง ใช้อันดับที่ดีที่สุด รวมเงิน/บายอิน/หัว
     const g = new Map();
     for (const x of r.rows) {
@@ -2637,6 +2640,8 @@ function weekStats(list, w) {
       if (!a) g.set(k, { name: k, place: x.place || 99, prize: x.prize || 0, bounty: x.bounty || 0, buyIns: x.buyIns || 1, kills: x.kills || 0 });
       else { a.place = Math.min(a.place, x.place || 99); a.prize += x.prize || 0; a.bounty += x.bounty || 0; a.buyIns += x.buyIns || 1; a.kills += x.kills || 0; }
     }
+    if (g.size < 2) continue; // ผู้เล่นคนเดียวกันเล่นกันเอง (เช่น PepaeS กับ PepaeS PC) ไม่นับเป็นแมตช์
+    games++;
     for (const x of g.values()) {
       const o = m.get(x.name) || { name: x.name, n: 0, w1: 0, w2: 0, w3: 0, net: 0, kills: 0 };
       o.n++; if (x.place === 1) o.w1++; else if (x.place === 2) o.w2++; else if (x.place === 3) o.w3++;
