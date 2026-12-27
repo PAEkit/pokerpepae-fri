@@ -2604,7 +2604,7 @@ function weekStats(list, w) {
       m.set(x.name, o);
     }
   }
-  const rows = [...m.values()].sort((a, b) => b.w1 - a.w1 || b.net - a.net || b.w2 - a.w2 || b.w3 - a.w3 || b.n - a.n);
+  const rows = [...m.values()].sort((a, b) => b.net - a.net || b.w1 - a.w1 || b.w2 - a.w2 || b.w3 - a.w3 || b.n - a.n);
   return { rows, games };
 }
 function renderWeek(list, w) {
