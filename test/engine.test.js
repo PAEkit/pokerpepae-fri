@@ -681,6 +681,25 @@ console.log(`✓ simulated ${total} hands, chips always conserved`);
   }
   console.log('✓ rebuy window 5 → 3');
 
+// หมดชิปพร้อมกัน 2 คนตอนเหลือ 4: คนที่ยังมีสิทธิ์ต้องยังบายอินได้ แม้อีกคนตกรอบไปแล้ว (บั๊ก ATLE ตา 64)
+{
+  const r = new Room('TE', { tournament: true, buyIn: 100, sb: 10, bb: 20, turnTime: 0 }, { shuffleEvery: 0, nextHandDelay: 1e9, tourEndDelay: 0, runoutDelay: 0, runoutFirstDelay: 0, resumeDelay: 0 });
+  const q = ['A', 'B', 'C', 'D'].map((n) => r.addPlayer(n));
+  r.start(q[0]); r.phase = 'showdown';
+  q[1].rebuys = 2; // ใช้สิทธิ์ครบแล้ว
+  q[1].chips = 0; q[2].chips = 0; r.handNo = 5; r.tourAfterHand();
+  assert(q[1].out, 'คนที่สิทธิ์ครบต้องตกรอบทันที');
+  assert(!q[2].out && r.canRebuy(q[2]), 'อีกคนต้องยังรอบายอินได้');
+  assert(r.viewFor(q[0].token).players.find((x) => x.id === q[2].id).canRebuy === true);
+  q[0].chips = 500; q[3].chips = 500; r.handNo = 6; r.tourAfterHand(); // จบตาถัดไป ยังไม่ถูกตัดสิทธิ์
+  assert(!q[2].out, 'ต้องไม่ถูกตัดสิทธิ์กลางช่วงรอบายอิน');
+  r.phase = 'showdown'; r.rebuy(q[2]);
+  assert.strictEqual(q[2].chips, 1000);
+  assert.strictEqual(q[2].rebuys, 1);
+  r.destroy();
+  console.log('✓ simultaneous bust keeps rebuy right');
+}
+
   // ---------- Omaha ----------
   {
     const O = (hole, board) => evaluateOmaha(hole.split(' ').map(C), board.split(' ').map(C));

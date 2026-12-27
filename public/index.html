@@ -681,7 +681,29 @@ body[data-scr="lobby"][data-th="tour"]{background:radial-gradient(120% 80% at 50
 body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50% 0%,#3d1010 0%,#270707 60%)!important}
 </style>
 <style>.wktab{width:100%;border-collapse:collapse;font-size:12px;text-align:center}.wktab th,.wktab td{padding:5px 3px;border-bottom:1px solid rgba(255,255,255,.12)}.wktab th{font-weight:600;opacity:.8}.wktab td.wn{text-align:left;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
-<style>.thsel{background:#16251f;color:var(--fg,#eee);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px}</style>
+<style>.thsel{background:#16251f;color:var(--fg,#eee);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px}/* หน้าต่างเลือกบายอิน (หยุดเกมรอ) */
+.rbdlg{position:fixed;inset:0;z-index:70;display:none;background:rgba(0,0,0,.62);align-items:center;justify-content:center}
+.rbdlg.on{display:flex}
+.rbbox{width:min(88vw,360px);background:linear-gradient(#10382b,#0b241b);border:2px solid var(--gold);border-radius:20px;padding:18px 18px 16px;text-align:center;box-shadow:0 0 0 0 rgba(244,201,93,.5),0 10px 40px rgba(0,0,0,.6);animation:rbpulse 1.4s ease-out infinite}
+@keyframes rbpulse{0%{box-shadow:0 0 0 0 rgba(244,201,93,.55),0 10px 40px rgba(0,0,0,.6)}100%{box-shadow:0 0 0 18px rgba(244,201,93,0),0 10px 40px rgba(0,0,0,.6)}}
+.rbt{font-size:13px;color:var(--mute);letter-spacing:.5px}
+.rbs{font-size:21px;font-weight:700;color:var(--gold);margin:2px 0 8px}
+.rbring{position:relative;width:92px;height:92px;margin:4px auto 10px}
+.rbring svg{width:92px;height:92px;transform:rotate(-90deg)}
+.rbring circle{fill:none;stroke-width:7}
+.rbring .bg{stroke:rgba(255,255,255,.12)}
+.rbring .fg{stroke:var(--gold);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
+.rbring.low .fg{stroke:var(--red)}
+.rbring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--ink)}
+.rbring.low b{color:var(--red)}
+.rbinfo{font-size:14px;color:var(--ink);line-height:1.5;margin-bottom:12px}
+.rbinfo small{display:block;color:var(--mute);font-size:12.5px;margin-top:3px}
+.rbbox .b{margin-top:8px}
+.rbbox .b.no{background:linear-gradient(#f0606a,#c8323d);color:#fff;height:46px}
+.rbwait{position:fixed;left:50%;top:112px;transform:translateX(-50%);z-index:45;display:none;background:rgba(12,42,32,.95);border:1px solid var(--gold);color:var(--ink);border-radius:14px;padding:8px 14px;font-size:14px;max-width:92vw;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.rbwait.on{display:block}
+.rbwait b{color:var(--gold)}
+</style>
 <style id="xmCss">
 /* 🎄 ธีมคริสมาสต์ (เปิด/ปิดที่ 🔊 ตั้งค่า → ธีมคริสมาสต์) */
 .xm .seat.me::after{content:"";position:absolute;right:-17px;top:-16px;width:34px;height:26px;background:url(/xm/hat.svg) center/contain no-repeat;transform:rotate(23deg);z-index:6;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
@@ -856,6 +878,16 @@ body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50%
 <!-- ผลทัวร์นาเมนต์ / ประวัติ -->
 <div class="drawer" id="resModal"><div class="mbox" id="resBox"></div></div>
 <div class="drawer" id="leaveModal"><div class="mbox" id="leaveBox"></div></div>
+<div class="rbwait" id="rbWait"></div>
+<div class="rbdlg" id="rbDlg"><div class="rbbox">
+  <div class="rbt">⏸ เกมหยุดรอคุณ</div>
+  <div class="rbs">ชิปหมดแล้ว · บายอินต่อไหม?</div>
+  <div class="rbring" id="rbRing"><svg viewBox="0 0 92 92"><circle class="bg" cx="46" cy="46" r="40"/><circle class="fg" id="rbFg" cx="46" cy="46" r="40" stroke-dasharray="251.3" stroke-dashoffset="0"/></svg><b id="rbSec">30</b></div>
+  <div class="rbinfo" id="rbInfo"></div>
+  <button class="b gold full" id="rbYes"></button>
+  <button class="b no full" id="rbNo">ไม่บายอิน</button>
+  <div class="rbinfo"><small>ไม่บายอินหรือหมดเวลา = ตกรอบ (ยังดูเกมต่อได้)</small></div>
+</div></div>
 <div class="drawer" id="rulesModal"><div class="mbox rules" id="rulesBox"></div></div>
 <div class="drawer" id="rankModal"><div class="mbox rank" id="rankBox"></div></div>
 <div class="drawer" id="tstModal"><div class="mbox tst" id="tstBox"></div></div>
@@ -1127,6 +1159,42 @@ function blindNotice(text, strong, cls) {
   clearTimeout(blindT); blindT = setTimeout(() => { el.className = 'blindbn'; }, cls === 'fin' ? 6500 : strong ? 5000 : 4000);
   if (strong) { sfx('allin'); if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } else sfx('raise');
 }
+// ---- หน้าต่างเลือกบายอิน (เกมหยุดรอ) ----
+let rbCur = null, rbTimer = null, rbBell = 0, rbBusy = false;
+function rbDecision(s, me) {
+  const d = s.tourney && s.tourney.decision;
+  const mine = !!(d && me && d.ids.includes(me.id));
+  const key = d ? d.until : null;
+  if (!d) { rbCur = null; clearInterval(rbTimer); rbTimer = null; $('#rbDlg').classList.remove('on'); $('#rbWait').classList.remove('on'); return; }
+  const fresh = rbCur !== key; rbCur = key;
+  const T = s.tourney;
+  if (mine) {
+    $('#rbWait').classList.remove('on');
+    $('#rbInfo').innerHTML = `เหลือผู้เล่นที่มีชิป <b>${s.players.filter((p) => !p.out && !p.left && p.chips > 0).length}</b> คน<small>ถ้าไม่บายอิน คุณจะตกรอบทันที</small>`;
+    $('#rbYes').textContent = `บายอินเพิ่ม ${fmt(T.buyIn)}฿ · เหลือ ${me.rebuysLeft} ครั้ง`;
+    $('#rbYes').disabled = $('#rbNo').disabled = false; rbBusy = false;
+    $('#rbDlg').classList.add('on');
+    if (fresh) { rbBell = Date.now(); sfx('turn'); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+  } else {
+    $('#rbDlg').classList.remove('on');
+    $('#rbWait').classList.add('on');
+  }
+  if (!rbTimer) rbTimer = setInterval(rbTick, 250);
+  rbTick();
+}
+function rbTick() {
+  const s = state, d = s && s.tourney && s.tourney.decision;
+  if (!d) { clearInterval(rbTimer); rbTimer = null; return; }
+  const left = Math.max(0, d.until - (Date.now() + clockOffset)), sec = Math.ceil(left / 1000);
+  const total = Math.max(1, d.total || 30000);
+  $('#rbSec').textContent = sec;
+  $('#rbFg').style.strokeDashoffset = String(251.3 * (1 - Math.min(1, left / total)));
+  $('#rbRing').classList.toggle('low', sec <= 10);
+  $('#rbWait').innerHTML = `⏸ เกมหยุดรอ <b>${esc((d.names || []).join(', '))}</b> เลือกบายอิน · <b>${sec}</b> วิ`;
+  if ($('#rbDlg').classList.contains('on') && Date.now() - rbBell >= 5000) { rbBell = Date.now(); sfx('bell'); if (navigator.vibrate) navigator.vibrate(150); }
+}
+$('#rbYes').onclick = () => { if (rbBusy) return; rbBusy = true; $('#rbYes').disabled = $('#rbNo').disabled = true; api('rebuy', session).catch(() => { rbBusy = false; $('#rbYes').disabled = $('#rbNo').disabled = false; }); };
+$('#rbNo').onclick = () => { if (rbBusy) return; rbBusy = true; $('#rbYes').disabled = $('#rbNo').disabled = true; api('rebuy-decline', session).catch(() => { rbBusy = false; $('#rbYes').disabled = $('#rbNo').disabled = false; }); };
 function onState(s) {
   clockOffset = s.serverNow - Date.now();
   const prev = state;
@@ -1135,6 +1203,8 @@ function onState(s) {
   const spectating = !!s.you.spectator;
   const me = spectating ? null : s.players.find((p) => p.id === s.you.id);
   if (!spectating && (!me || me.left)) { dropSession('คุณออกจากห้องแล้ว'); return; }
+
+  try { rbDecision(s, me); } catch (e) { /* ไม่ให้หน้าต่างบายอินทำให้เกมค้าง */ }
 
   // แชทใหม่ → บับเบิล
   const maxId = s.chat.length ? s.chat[s.chat.length - 1].id : 0;
@@ -1509,7 +1579,7 @@ function renderGame() {
   $('#tablewrap').classList.toggle('tour', !!s.tourney);
   // FINAL TABLE: เมื่อบายอินเพิ่มไม่ได้อีกแล้ว (เหลือ 3 คนสุดท้าย) — ลายน้ำ + โต๊ะสีแดง
   const frzMode = !!(s.tourney && s.tourney.freezeout); // Freezeout: ธีมแดงแบบ Final Table ตลอดเกม
-  const finalTable = frzMode || !!(s.tourney && s.tourney.started && (s.tourney.over || !s.tourney.rebuyOpen));
+  const finalTable = frzMode || !!(s.tourney && s.tourney.started && (s.tourney.finalTable != null ? s.tourney.finalTable : (s.tourney.over || !s.tourney.rebuyOpen)));
   $('#tablewrap').classList.toggle('final', finalTable);
   $('#tablewrap').classList.toggle('omaha', s.settings.game === 'omaha');
   $('#fmark').textContent = 'FINAL TABLE';
@@ -1643,7 +1713,7 @@ function status(me) {
   if (s.runout) return 'ไม่มีใครเดิมพันต่อแล้ว ลุ้นไพ่กันเลย! 🤞';
   if (s.options) return s.options.toCall > 0 ? `ถึงตาคุณ · ต้องจ่ายเพิ่ม ${fmt(s.options.toCall)}` : 'ถึงตาคุณ · เช็คหรือเดิมพันได้';
   if (me.folded) return 'คุณโฟลด์แล้ว';
-  if (!me.inHand) return me.chips === 0 ? 'คุณหมดชิปแล้ว' : 'รอเริ่มตาหน้า';
+  if (!me.inHand) return me.out ? '💀 คุณตกรอบแล้ว' + (me.place ? ' · อันดับ ' + me.place : '') : me.chips === 0 ? 'คุณหมดชิปแล้ว' : 'รอเริ่มตาหน้า';
   if (me.allIn) return 'ออลอิน! ลุ้นเลย 🤞';
   return `รอ ${esc(nameOf(s.toAct))} ตัดสินใจ…`;
 }
@@ -1765,9 +1835,9 @@ function renderPanel(me, hlCards) {
   }
   if (me.chips === 0 && !(s.phase === 'hand' && me.inHand) && s.phase !== 'over') {
     if (s.tourney) {
-      h += s.tourney.rebuyOpen && me.rebuysLeft > 0
+      h += (me.canRebuy != null ? me.canRebuy : s.tourney.rebuyOpen) && me.rebuysLeft > 0
         ? `<div class="msg"><button class="b gold" id="aRebuy">บายอินเพิ่ม ${fmt(s.tourney.buyIn)}฿ · เหลือ ${me.rebuysLeft} ครั้ง</button><div style="font-size:12px;color:var(--mute);margin-top:4px">ต้องบายอินก่อนเริ่มตาที่ ${me.rebuyBy || '-'}</div></div>`
-        : '<div class="msg" style="color:var(--mute)">ปิดรับบายอินเพิ่มแล้ว</div>';
+        : me.out ? '<div class="msg" style="color:var(--mute)">👁 ตอนนี้คุณเป็นผู้ชม · ดูเกมต่อได้</div>' : '<div class="msg" style="color:var(--mute)">ปิดรับบายอินเพิ่มแล้ว</div>';
     } else h += `<div class="msg"><button class="b gold" id="aRebuy">ซื้อชิปเพิ่ม ${fmt(s.settings.startChips)}</button></div>`;
   }
   const panel = $('#panel');
@@ -2502,6 +2572,7 @@ const dShort = (ms) => { try { return new Date(ms).toLocaleDateString('th-TH', {
 const NAME_ALIASES = [
   { to: 'Zuka', re: /zuka|zaku|[ซช]ูก้า|[ซช]ากู้/i },
   { to: 'Ninews', re: /^[^a-z0-9ก-๙]*(ninews?|y[ae]nta4)[^a-z0-9ก-๙]*$/i }, // Ninew / Ninews / Yanta4 (Yenta4)
+  { to: 'Bass', re: /^[^a-z0-9ก-๙]*(น[\u0E30-\u0E4E]*ตก|ลาบเลือด|บาส|bass)[^a-z0-9ก-๙]*$/i }, // น้ำตก / ลาบเลือด / บาส / Bass
   { to: 'ICEWIN', re: /^[^a-z0-9ก-๙]*(icewin|win|news)[^a-z0-9ก-๙]*$/i }, // ตรงชื่อทั้งคำเท่านั้น (ไม่รวม Winner ฯลฯ)
 ];
 function baseName(n) {
@@ -2509,9 +2580,12 @@ function baseName(n) {
   for (const a of NAME_ALIASES) if (a.re.test(b)) return a.to;
   return b;
 }
+// ห้อง/แมตช์ที่ไม่นับในสถิติ WEEK (เช่น เกมทดสอบ) — ยังดูได้ในหน้าประวัติ 🏆 เพิ่มรหัสห้องได้ที่นี่
+const WEEK_EXCLUDE = ['YWPB'];
 function weekStats(list, w) {
   const m = new Map(); let games = 0;
   for (const r of list) {
+    if (WEEK_EXCLUDE.includes(String(r.code || (r.result && r.result.code) || '').toUpperCase())) continue;
     const t = r.startedAt || r.endedAt || 0; // นับสัปดาห์ตามเวลา "เริ่มแมตช์" (แมตช์ที่เริ่มก่อนเที่ยงคืนคืนสุดท้ายของสัปดาห์ ไม่ย้ายไปสัปดาห์ถัดไป)
     if (!t || weekOf(t) !== w || !Array.isArray(r.rows)) continue;
     games++;
