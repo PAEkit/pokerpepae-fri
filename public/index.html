@@ -526,7 +526,7 @@ html,body,*{touch-action:manipulation}
 .bubble.stkb .stk img.cust[src*="/42.webp"],.bubble.stkb .stk img.cust[src*="/42_end.jpg"]{width:150px;height:auto;max-width:none}
 .bubble.stkb .stk img.cust[src*="/46.png"],.bubble.stkb .stk img.cust[src*="/47.png"],.bubble.stkb .stk img.cust[src*="/48.png"],.bubble.stkb .stk img.cust[src*="/49.png"],.bubble.stkb .stk img.cust[src*="/50.png"],.bubble.stkb .stk img.cust[src*="/51.png"],.bubble.stkb .stk img.cust[src*="/52.png"],.bubble.stkb .stk img.cust[src*="/54.png"],.bubble.stkb .stk img.cust[src*="/55.png"],.bubble.stkb .stk img.cust[src*="/56.png"],.bubble.stkb .stk img.cust[src*="/57.png"]{height:100px;max-width:145px}
 .bubble.stkb .stk img.cust[src*="/53.png"]{height:150px;max-width:218px}
-.bubble.stkb .stk img.cust[src*="/58.png"],.bubble.stkb .stk img.cust[src*="/59.png"],.bubble.stkb .stk img.cust[src*="/60.png"],.bubble.stkb .stk img.cust[src*="/61.png"],.bubble.stkb .stk img.cust[src*="/62.png"],.bubble.stkb .stk img.cust[src*="/63.png"],.bubble.stkb .stk img.cust[src*="/64.png"],.bubble.stkb .stk img.cust[src*="/65.png"],.bubble.stkb .stk img.cust[src*="/66.png"],.bubble.stkb .stk img.cust[src*="/67.png"],.bubble.stkb .stk img.cust[src*="/68.png"],.bubble.stkb .stk img.cust[src*="/69.png"],.bubble.stkb .stk img.cust[src*="/70.webp"]{height:auto;width:auto;max-height:100px;max-width:145px}
+.bubble.stkb .stk img.cust[src*="/58.png"],.bubble.stkb .stk img.cust[src*="/59.png"],.bubble.stkb .stk img.cust[src*="/60.png"],.bubble.stkb .stk img.cust[src*="/61.png"],.bubble.stkb .stk img.cust[src*="/62.png"],.bubble.stkb .stk img.cust[src*="/63.png"],.bubble.stkb .stk img.cust[src*="/64.png"],.bubble.stkb .stk img.cust[src*="/65.png"],.bubble.stkb .stk img.cust[src*="/66.png"],.bubble.stkb .stk img.cust[src*="/67.png"],.bubble.stkb .stk img.cust[src*="/68.png"],.bubble.stkb .stk img.cust[src*="/69.png"],.bubble.stkb .stk img.cust[src*="/70.webp"],.bubble.stkb .stk img.cust[src*="/71.webp"],.bubble.stkb .stk img.cust[src*="/72.webp"],.bubble.stkb .stk img.cust[src*="/73.webp"]{height:auto;width:auto;max-height:100px;max-width:145px}
 .bubble.stkb .stk img.cust[src*="/36.png"]{height:62px;max-width:90px}
 .bubble.stkb .stk img.cust[src*="/38.png"],.bubble.stkb .stk img.cust[src*="/39.png"],.bubble.stkb .stk img.cust[src*="/40.png"],.bubble.stkb .stk img.cust[src*="/41.png"],.bubble.stkb .stk img.cust[src*="/43.png"],.bubble.stkb .stk img.cust[src*="/44.png"]{height:100px;max-width:145px}
 .chatl .m .stk img.cust[src*="/29.png"],.chatl .m .stk img.cust[src*="/33.png"],.chatl .m .stk img.cust[src*="/34.png"],.chatl .m .stk img.cust[src*="/35.png"],.chatl .m .stk img.cust[src*="/37.png"]{height:96px;max-width:140px}
@@ -1981,11 +1981,14 @@ const STK = [
   { cap: 'โฮ!!', k: 'bigcry' }, { cap: 'เยี่ยม!', k: 'thumb' }, { cap: 'ปาร์ตี้!', k: 'party' }, { cap: 'นิ่งๆ', k: 'flat' },
   { cap: 'รวยแล้ว!', k: 'rich' }, { cap: 'ช็อก!', k: 'shock' }, { cap: 'จุ๊บๆ', k: 'kiss' }, { cap: 'มึน', k: 'dizzy' },
   { cap: 'ไม่ไหว', k: 'sick' }, { cap: 'ร้ายนะ', k: 'evil' }, { cap: 'ใสซื่อ', k: 'angel' }, { cap: 'ขอโทษ', k: 'sorry' },
-  { cap: 'อยากโดนช้อนแกง', alt: 'อยากโดนช้อนแกง', img: '/stickers/70.webp', loop: true, noCapPlay: true, snd: '/stickers/70.mp3', before: 61 }, // ต่อท้ายอาร์เรย์ (เลขสติกเกอร์เดิมไม่ขยับ) แต่โชว์ในแผงก่อน "Hi" (#61)
+  { cap: 'อยากโดนช้อนแกง', alt: 'อยากโดนช้อนแกง', img: '/stickers/70.webp', loop: true, noCapPlay: true, snd: '/stickers/70.mp3', before: 61 },
+  { cap: 'แมว2', alt: 'แมว2', img: '/stickers/71.webp', loop: true, noCapPlay: true, snd: '/stickers/71.mp3', after: 93 }, // โชว์ในแผงต่อจาก "อยากโดนช้อนแกง" (#93)
+  { cap: 'แมว3', alt: 'แมว3', img: '/stickers/72.webp', loop: true, noCapPlay: true, snd: '/stickers/72.mp3', before: 61 }, // โชว์ในแผงก่อน "Hi" (#61)
+  { cap: 'แมว4', alt: 'แมว4', img: '/stickers/73.webp', loop: true, noCapPlay: true, snd: '/stickers/73.mp3', before: 61 }, // โชว์ในแผงก่อน "Hi" (#61) ต่อจากแมว3 // ต่อท้ายอาร์เรย์ (เลขสติกเกอร์เดิมไม่ขยับ) แต่โชว์ในแผงก่อน "Hi" (#61)
 ];
 // ลำดับโชว์ในแผงสติกเกอร์ — แยกจากเลขสติกเกอร์ที่ใช้ส่งในแชท (::stN) เพื่อไม่ให้ข้อความเก่าเพี้ยน
 const STK_ORDER = STK.map((_, i) => i + 1);
-STK.forEach((d, i) => { if (d.before) { STK_ORDER.splice(STK_ORDER.indexOf(i + 1), 1); STK_ORDER.splice(STK_ORDER.indexOf(d.before), 0, i + 1); } });
+STK.forEach((d, i) => { if (d.before || d.after) { STK_ORDER.splice(STK_ORDER.indexOf(i + 1), 1); STK_ORDER.splice(d.before ? STK_ORDER.indexOf(d.before) : STK_ORDER.indexOf(d.after) + 1, 0, i + 1); } });
 const SK = 'stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"';
 const STK_SKIN = { shock: '#cfe3ff', sick: '#b9e6a0' };
 const STK_PART = {
@@ -2621,7 +2624,7 @@ const dShort = (ms) => { try { return new Date(ms).toLocaleDateString('th-TH', {
 const NAME_ALIASES = [
   { to: 'Zuka', re: /zuka|zaku|[ซช]ูก้า|[ซช]ากู้/i },
   { to: 'Ninews', re: /^[^a-z0-9ก-๙]*(ninews?|y[ae]nta4)[^a-z0-9ก-๙]*$/i }, // Ninew / Ninews / Yanta4 (Yenta4)
-  { to: 'Bass', re: /^[^a-z0-9ก-๙]*(น[\u0E30-\u0E4E]*ตก|ลาบเลือด|บาส|bass)[^a-z0-9ก-๙]*$/i }, // น้ำตก / ลาบเลือด / บาส / Bass
+  { to: 'Bass', re: /^[^a-z0-9ก-๙]*(น[\u0E30-\u0E4E]*ตก|ลาบเลือด|บาส|ซวยทั้งวัน|bass)[^a-z0-9ก-๙]*$/i }, // น้ำตก / ลาบเลือด / บาส / ซวยทั้งวัน / Bass
   { to: 'PepaeS', re: /^[^a-z0-9ก-๙]*pepaes\s*pc[^a-z0-9ก-๙]*$/i }, // PepaeS PC = PepaeS
   { to: 'ICEWIN', re: /^[^a-z0-9ก-๙]*(icewin|win|news)[^a-z0-9ก-๙]*$/i }, // ตรงชื่อทั้งคำเท่านั้น (ไม่รวม Winner ฯลฯ)
 ];
