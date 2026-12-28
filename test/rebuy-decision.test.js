@@ -28,6 +28,10 @@ r.declineRebuy(ps[0]); (()=>{})('5 decline', st(r), 'final', r.viewFor(ps[2].tok
 [r, ps] = mk(5); bust(r, [ps[0], ps[1]], 5); assert(!r.rebuyDecision); (()=>{})('9 ok');
 // 10 · 3 คนสุดท้ายหมด → ตกรอบทันที
 [r, ps] = mk(3); bust(r, [ps[0]], 5); assert(ps[0].out && !r.rebuyDecision); (()=>{})('10 ok', st(r));
+// 11 · NVS/CR7: สิทธิ์ของ NVS หมดพอดีตาที่ CR7 ชิปหมด → ต้องเข้า popup ด้วย (โอกาสสุดท้าย)
+[r, ps] = mk(4); bust(r, [ps[0]], 66); assert(!r.rebuyDecision); r.handNo = 67; r.tourAfterHand(); r.handNo = 68; r.tourAfterHand(); assert(!r.rebuyDecision && !ps[0].out);
+bust(r, [ps[1]], 69); assert(r.rebuyDecision && r.rebuyDecision.ids.length === 2 && r.rebuyDecision.ids.includes(ps[0].id), 'ข้อ11 NVS ต้องอยู่ใน popup'); (()=>{})('11 ok', st(r));
+r.rebuy(ps[0]); assert(ps[0].chips > 0 && r.rebuyDecision.ids.length === 1); r.declineRebuy(ps[1]); assert(ps[1].out && !ps[0].out && !r.rebuyDecision);
 // timeout
 [r, ps] = mk(4); bust(r, [ps[0], ps[1]], 5); assert(r.rebuyDecision); r.resolveDecision(); assert(ps[0].out && ps[1].out && r.tour.over === false); (()=>{})('timeout ok', st(r));
 console.log('REBUY DECISION TESTS PASSED');

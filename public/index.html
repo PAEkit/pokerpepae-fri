@@ -681,7 +681,8 @@ body[data-scr="lobby"][data-th="tour"]{background:radial-gradient(120% 80% at 50
 body[data-scr="lobby"][data-th="frz"]{background:radial-gradient(120% 80% at 50% 0%,#3d1010 0%,#270707 60%)!important}
 </style>
 <style>.wktab{width:100%;border-collapse:collapse;font-size:12px;text-align:center}.wktab th,.wktab td{padding:5px 3px;border-bottom:1px solid rgba(255,255,255,.12)}.wktab th{font-weight:600;opacity:.8}.wktab td.wn{text-align:left;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
-<style>.thsel{background:#16251f;color:var(--fg,#eee);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px}/* คนที่เพิ่งตกรอบ: ค้างโชว์ไพ่จนเริ่มตาใหม่ */
+<style>.catic{display:inline-block;width:24px;height:24px;vertical-align:-6px;background:url(/xm/cat.png) center top/28px auto no-repeat}#xmCat{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#xmCat img{-webkit-user-drag:none}#xmCat.drag img{transform:scale(1.08)!important}
+.thsel{background:#16251f;color:var(--fg,#eee);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px}/* คนที่เพิ่งตกรอบ: ค้างโชว์ไพ่จนเริ่มตาใหม่ */
 .seat.elim .plate{filter:grayscale(.55) brightness(.85)}
 /* กล่องข้อความแชทของผู้ชม / คนที่ไม่ได้นั่งที่โต๊ะ */
 #spBubs{position:fixed;inset:0;pointer-events:none;z-index:44}
@@ -3271,7 +3272,7 @@ function bgmKick(t) {
 const curTrack = () => (window.BGM_TRACKS || []).find((x) => x.id === snd.track) || (window.BGM_TRACKS || [])[0];
 const BGM_H = { note: bgmNote, hat: bgmHat, kick: bgmKick, mtof, state: {} };
 window.ppXmasMusic = (v) => { snd.track = v ? 'xmas' : 'music'; snd.step = 0; BGM_H.state = {}; saveSnd(); stopBgm(); if (voice.ctx) applySnd(); };
-try { if (localStorage.getItem('pp_xmas') !== '0') snd.track = 'xmas'; } catch (e) { /* ไม่เป็นไร */ }
+try { localStorage.setItem('pp_xmas', '1'); } catch (e) { /* ไม่เป็นไร */ } snd.track = 'xmas'; // ทุกครั้งที่เปิดเกม ทุกคนเริ่มที่ธีมคริสมาสต์ (Add-on เช่น หิมะ/แมว คงตามที่ตั้งไว้)
 function bgmStep(step, t) { const tr = curTrack(); if (tr) tr.step(step, t, BGM_H); }
 function startBgm() {
   const tr0 = curTrack();
@@ -3391,12 +3392,14 @@ function openSnd() {
   $('#sndBox').innerHTML = `<h3>⚙️ ตั้งค่า</h3>${sndRowHTML('bgm', '🎵', 'เพลงพื้นหลัง')}${sndRowHTML('sfx', '🔔', 'เสียงเอฟเฟกต์')}${sndRowHTML('turn', '⏰', 'เสียงเตือนถึงตา')}${sndRowHTML('voice', '🎙️', 'เสียงไมค์เพื่อน')}
     <div class="snd-row"><div class="t"><span>🎨 ธีม</span><select id="themeSel" class="thsel" aria-label="เลือกธีม"><option value="0"${window.ppXmasOn && window.ppXmasOn() ? '' : ' selected'}>ปกติ</option><option value="1"${window.ppXmasOn && window.ppXmasOn() ? ' selected' : ''}>🎄 คริสมาสต์</option></select></div></div>
     <div class="snd-row" id="snowRow"${window.ppXmasOn && window.ppXmasOn() ? '' : ' style="display:none"'}><div class="t"><span>❄️ หิมะโปรย</span><button class="tg ${window.ppSnowOn && window.ppSnowOn() ? 'on' : ''}" data-snow="1" aria-label="เปิดปิดหิมะโปรย"></button></div></div>
+    <div class="snd-row" id="catRow"${window.ppXmasOn && window.ppXmasOn() ? '' : ' style="display:none"'}><div class="t"><span><i class="catic"></i> Zuka</span><button class="tg ${window.ppCatOn && window.ppCatOn() ? 'on' : ''}" data-cat="1" aria-label="เปิดปิดแมว Zuka"></button></div></div>
     <p class="tip" style="font-size:12px;color:var(--mute);margin:8px 0 0">iPhone: ถ้าไม่มีเสียง ลองปิดโหมดเงียบ (สวิตช์ข้างเครื่อง) และเพิ่มระดับเสียงเครื่อง</p>
     <button class="b gold full" id="sndClose" style="margin-top:12px">ตกลง</button>`;
   $('#sndModal').classList.add('on');
   $('#sndClose').onclick = () => $('#sndModal').classList.remove('on');
-  $('#themeSel').onchange = (e) => { const v = e.target.value === '1'; window.ppXmas(v); $('#snowRow').style.display = v ? '' : 'none'; $('#sndBox').querySelectorAll('[data-pk="track"]').forEach((x) => x.classList.toggle('on', x.dataset.id === snd.track)); };
+  $('#themeSel').onchange = (e) => { const v = e.target.value === '1'; window.ppXmas(v); $('#snowRow').style.display = v ? '' : 'none'; $('#catRow').style.display = v ? '' : 'none'; $('#sndBox').querySelectorAll('[data-pk="track"]').forEach((x) => x.classList.toggle('on', x.dataset.id === snd.track)); };
   $('#sndBox').querySelectorAll('[data-snow]').forEach((b) => { b.onclick = () => { const v = !b.classList.contains('on'); b.classList.toggle('on', v); window.ppSnow(v); }; });
+  $('#sndBox').querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => { const v = !b.classList.contains('on'); b.classList.toggle('on', v); window.ppCat(v); }; });
   $('#sndBox').querySelectorAll('[data-tg]').forEach((b) => { b.onclick = () => { const k = b.dataset.tg; snd.on[k] = !snd.on[k]; b.classList.toggle('on', snd.on[k]); saveSnd(); applySnd(); if (k === 'sfx' && snd.on.sfx) sfx('chip'); if (k === 'turn' && snd.on.turn) sfx('turn'); }; });
   $('#sndBox').querySelectorAll('[data-pk]').forEach((b) => {
     b.onclick = () => {
@@ -3440,31 +3443,68 @@ $('#sndModal').onclick = (e) => { if (e.target.id === 'sndModal') $('#sndModal')
 })();
 </script>
 <script>
-// 🐱 แมวสวมหมวกซานต้านั่งอยู่ข้างขวาปุ่มสติกเกอร์ (เฉพาะธีมคริสมาสต์ และตอนอยู่หน้าโต๊ะเกม) · กดทะลุได้ ไม่บังการเล่น
+// 🐱 Zuka แมวสวมหมวกซานต้า: Add-on ของธีมคริสมาสต์ (เปิดปิดได้ที่ ⚙️ ตั้งค่า) · ลากย้ายตำแหน่งได้อิสระ ลงล่างได้แค่ขอบบนของกล่อง Action
 (function () {
-  let el = null, im = null, iv = 0, idle = 0;
-  const on = () => document.body.classList.contains('xm');
+  const KEY = 'pp_cat', POS = 'pp_cat_pos', H = 70, W = Math.round(H * 103 / 210);
+  let el = null, im = null, idle = 0, drag = null, pos = null; // pos = {fx, fy} สัดส่วนของจอ (มุมซ้ายบนของแมว)
+  const xm = () => document.body.classList.contains('xm');
+  const catOn = () => { try { return localStorage.getItem(KEY) !== '0'; } catch (e) { return true; } };
+  try { pos = JSON.parse(localStorage.getItem(POS) || 'null'); if (!pos || typeof pos.fx !== 'number' || typeof pos.fy !== 'number') pos = null; } catch (e) { pos = null; }
+  // ขอบเขต: ซ้าย/ขวา/บน = ขอบจอ · ล่าง = ขอบบนของกล่อง Action (เท้าแมวห้ามเลยลงมา)
+  function limits() {
+    const vw = innerWidth, vh = innerHeight, pn = document.getElementById('panel');
+    let floor = vh;
+    if (pn && pn.offsetParent) { const r = pn.getBoundingClientRect(); if (r.height > 20) floor = Math.min(vh, r.top); }
+    return { minX: 0, maxX: Math.max(0, vw - W), minY: 0, maxY: Math.max(0, floor - H) };
+  }
+  const clamp = (x, y) => { const L = limits(); return [Math.min(L.maxX, Math.max(L.minX, x)), Math.min(L.maxY, Math.max(L.minY, y))]; };
+  function home() { // ตำแหน่งเริ่มต้น: ข้างขวาปุ่มสติกเกอร์
+    const b = document.getElementById('btnStk'); if (!b || !b.offsetParent) return null;
+    const r = b.getBoundingClientRect(); return r.width < 10 ? null : [r.right + 6, r.bottom - H + 2];
+  }
   function place() {
-    const b = document.getElementById('btnStk');
-    const ok = on() && b && b.offsetParent && !document.hidden;
-    const r = ok ? b.getBoundingClientRect() : null;
-    if (!r || r.width < 10) { if (el) el.style.display = 'none'; return; }
+    const t = document.getElementById('tablewrap');
+    const ok = xm() && catOn() && t && t.offsetParent && !document.hidden && t.getBoundingClientRect().height > 80;
+    if (!ok) { if (el) el.style.display = 'none'; return; }
     if (!el) {
       el = document.createElement('div'); el.id = 'xmCat';
-      im = document.createElement('img'); im.src = '/xm/cat.png'; im.alt = '';
-      im.style.cssText = 'width:100%;height:100%;display:block;transform-origin:50% 100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))';
+      im = document.createElement('img'); im.src = '/xm/cat.png'; im.alt = ''; im.draggable = false;
+      im.style.cssText = 'width:100%;height:100%;display:block;transform-origin:50% 100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5));transition:transform .15s';
       el.appendChild(im); document.body.appendChild(el);
+      el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     }
-    const H = 70, W = Math.round(H * 103 / 210);
-    el.style.cssText = `position:fixed;left:${Math.round(r.right + 6)}px;top:${Math.round(r.bottom - H + 2)}px;width:${W}px;height:${H}px;z-index:30;pointer-events:none;display:block`;
+    if (drag) return;
+    let xy = pos ? [pos.fx * innerWidth, pos.fy * innerHeight] : home();
+    if (!xy) { el.style.display = 'none'; return; }
+    xy = clamp(xy[0], xy[1]);
+    el.style.cssText = `position:fixed;left:${Math.round(xy[0])}px;top:${Math.round(xy[1])}px;width:${W}px;height:${H}px;z-index:30;pointer-events:auto;display:block`;
+  }
+  function down(e) { // ขยายพื้นที่จับนิดหน่อยด้วย padding ของ hit-area เพราะตัวแมวเล็ก
+    const r = el.getBoundingClientRect(); drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
+    try { el.setPointerCapture(e.pointerId); } catch (x) { /* ไม่เป็นไร */ }
+    el.classList.add('drag'); e.preventDefault();
+  }
+  function move(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const xy = clamp(e.clientX - drag.dx, e.clientY - drag.dy);
+    el.style.left = Math.round(xy[0]) + 'px'; el.style.top = Math.round(xy[1]) + 'px'; drag.xy = xy; e.preventDefault();
+  }
+  function up(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    el.classList.remove('drag');
+    if (drag.xy) { pos = { fx: drag.xy[0] / innerWidth, fy: drag.xy[1] / innerHeight }; try { localStorage.setItem(POS, JSON.stringify(pos)); } catch (x) { /* ไม่เป็นไร */ } }
+    drag = null;
   }
   function twitch() { // นั่งเฉยๆ แล้วเอียงหัวเป็นครั้งคราว
-    if (im && el && el.style.display !== 'none') { try { im.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }], { duration: 1800, easing: 'ease-in-out' }); } catch (e) { /* ไม่เป็นไร */ } }
+    if (im && el && !drag && el.style.display !== 'none') { try { im.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }], { duration: 1800, easing: 'ease-in-out' }); } catch (e) { /* ไม่เป็นไร */ } }
     idle = setTimeout(twitch, 8000 + Math.random() * 12000);
   }
-  window.ppCatRun = () => { place(); if (!on() && el) { el.remove(); el = im = null; } };
+  window.ppCatOn = catOn;
+  window.ppCat = (v) => { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) { /* ไม่เป็นไร */ } place(); };
+  window.ppCatRun = place;
+  window.ppCatReset = () => { pos = null; try { localStorage.removeItem(POS); } catch (e) { /* ไม่เป็นไร */ } place(); };
   addEventListener('resize', place);
-  iv = setInterval(place, 1000);
+  setInterval(place, 1000);
   idle = setTimeout(twitch, 6000);
   place();
 })();
