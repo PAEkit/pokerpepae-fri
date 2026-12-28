@@ -526,7 +526,7 @@ html,body,*{touch-action:manipulation}
 .bubble.stkb .stk img.cust[src*="/42.webp"],.bubble.stkb .stk img.cust[src*="/42_end.jpg"]{width:150px;height:auto;max-width:none}
 .bubble.stkb .stk img.cust[src*="/46.png"],.bubble.stkb .stk img.cust[src*="/47.png"],.bubble.stkb .stk img.cust[src*="/48.png"],.bubble.stkb .stk img.cust[src*="/49.png"],.bubble.stkb .stk img.cust[src*="/50.png"],.bubble.stkb .stk img.cust[src*="/51.png"],.bubble.stkb .stk img.cust[src*="/52.png"],.bubble.stkb .stk img.cust[src*="/54.png"],.bubble.stkb .stk img.cust[src*="/55.png"],.bubble.stkb .stk img.cust[src*="/56.png"],.bubble.stkb .stk img.cust[src*="/57.png"]{height:100px;max-width:145px}
 .bubble.stkb .stk img.cust[src*="/53.png"]{height:150px;max-width:218px}
-.bubble.stkb .stk img.cust[src*="/58.png"],.bubble.stkb .stk img.cust[src*="/59.png"],.bubble.stkb .stk img.cust[src*="/60.png"],.bubble.stkb .stk img.cust[src*="/61.png"],.bubble.stkb .stk img.cust[src*="/62.png"],.bubble.stkb .stk img.cust[src*="/63.png"],.bubble.stkb .stk img.cust[src*="/64.png"],.bubble.stkb .stk img.cust[src*="/65.png"],.bubble.stkb .stk img.cust[src*="/66.png"],.bubble.stkb .stk img.cust[src*="/67.png"],.bubble.stkb .stk img.cust[src*="/68.png"],.bubble.stkb .stk img.cust[src*="/69.png"]{height:auto;width:auto;max-height:100px;max-width:145px}
+.bubble.stkb .stk img.cust[src*="/58.png"],.bubble.stkb .stk img.cust[src*="/59.png"],.bubble.stkb .stk img.cust[src*="/60.png"],.bubble.stkb .stk img.cust[src*="/61.png"],.bubble.stkb .stk img.cust[src*="/62.png"],.bubble.stkb .stk img.cust[src*="/63.png"],.bubble.stkb .stk img.cust[src*="/64.png"],.bubble.stkb .stk img.cust[src*="/65.png"],.bubble.stkb .stk img.cust[src*="/66.png"],.bubble.stkb .stk img.cust[src*="/67.png"],.bubble.stkb .stk img.cust[src*="/68.png"],.bubble.stkb .stk img.cust[src*="/69.png"],.bubble.stkb .stk img.cust[src*="/70.webp"]{height:auto;width:auto;max-height:100px;max-width:145px}
 .bubble.stkb .stk img.cust[src*="/36.png"]{height:62px;max-width:90px}
 .bubble.stkb .stk img.cust[src*="/38.png"],.bubble.stkb .stk img.cust[src*="/39.png"],.bubble.stkb .stk img.cust[src*="/40.png"],.bubble.stkb .stk img.cust[src*="/41.png"],.bubble.stkb .stk img.cust[src*="/43.png"],.bubble.stkb .stk img.cust[src*="/44.png"]{height:100px;max-width:145px}
 .chatl .m .stk img.cust[src*="/29.png"],.chatl .m .stk img.cust[src*="/33.png"],.chatl .m .stk img.cust[src*="/34.png"],.chatl .m .stk img.cust[src*="/35.png"],.chatl .m .stk img.cust[src*="/37.png"]{height:96px;max-width:140px}
@@ -1981,7 +1981,11 @@ const STK = [
   { cap: 'โฮ!!', k: 'bigcry' }, { cap: 'เยี่ยม!', k: 'thumb' }, { cap: 'ปาร์ตี้!', k: 'party' }, { cap: 'นิ่งๆ', k: 'flat' },
   { cap: 'รวยแล้ว!', k: 'rich' }, { cap: 'ช็อก!', k: 'shock' }, { cap: 'จุ๊บๆ', k: 'kiss' }, { cap: 'มึน', k: 'dizzy' },
   { cap: 'ไม่ไหว', k: 'sick' }, { cap: 'ร้ายนะ', k: 'evil' }, { cap: 'ใสซื่อ', k: 'angel' }, { cap: 'ขอโทษ', k: 'sorry' },
+  { cap: 'อยากโดนช้อนแกง', alt: 'อยากโดนช้อนแกง', img: '/stickers/70.webp', loop: true, noCapPlay: true, snd: '/stickers/70.mp3', before: 61 }, // ต่อท้ายอาร์เรย์ (เลขสติกเกอร์เดิมไม่ขยับ) แต่โชว์ในแผงก่อน "Hi" (#61)
 ];
+// ลำดับโชว์ในแผงสติกเกอร์ — แยกจากเลขสติกเกอร์ที่ใช้ส่งในแชท (::stN) เพื่อไม่ให้ข้อความเก่าเพี้ยน
+const STK_ORDER = STK.map((_, i) => i + 1);
+STK.forEach((d, i) => { if (d.before) { STK_ORDER.splice(STK_ORDER.indexOf(i + 1), 1); STK_ORDER.splice(STK_ORDER.indexOf(d.before), 0, i + 1); } });
 const SK = 'stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"';
 const STK_SKIN = { shock: '#cfe3ff', sick: '#b9e6a0' };
 const STK_PART = {
@@ -2014,7 +2018,7 @@ const stkBase = (k) => `<circle cx="40" cy="42" r="30" fill="${STK_SKIN[k] || '#
 const isSticker = (t) => /^::st\d{1,2}$/.test(t) && Number(t.slice(4)) >= 1 && Number(t.slice(4)) <= STK.length;
 function stkHTML(i, noCap, still) {
   const d = STK[i - 1];
-  const src = still && d.still ? d.still : d.img && noCap && /\.webp$/.test(d.img) ? `${d.img}?t=${Date.now()}` : d.img; // ภาพเคลื่อนไหวเล่นรอบเดียว: ใส่พารามิเตอร์ให้เริ่มเล่นใหม่ทุกครั้งที่ส่ง
+  const src = still && d.still ? d.still : d.img && noCap && !d.loop && /\.webp$/.test(d.img) ? `${d.img}?t=${Date.now()}` : d.img; // ภาพเคลื่อนไหวเล่นรอบเดียว: ใส่พารามิเตอร์ให้เริ่มเล่นใหม่ทุกครั้งที่ส่ง
   const art = d.img ? `<img class="cust" src="${src}" alt="${d.alt || ''}">` : `<svg viewBox="0 0 80 80" aria-hidden="true">${stkBase(d.k)}${STK_PART[d.k]}</svg>`;
   return `<span class="stk">${art}${d.cap && !noCap ? `<small>${d.cap}</small>` : ''}</span>`;
 }
@@ -2042,8 +2046,8 @@ function stkFresh(id) {
   if (!stkSeen.has(id)) stkSeen.set(id, Date.now());
   return Date.now() - stkSeen.get(id) < 3000;
 }
-function msgHTML(t, id) { return isSticker(t) ? stkHTML(Number(t.slice(4)), Number(t.slice(4)) < STK_CAP_FROM, !stkFresh(id)) : esc(t); }
-$('#stkPop').innerHTML = STK.map((d, i) => `<button data-stk="${i + 1}" aria-label="${d.cap || d.alt}">${stkHTML(i + 1)}</button>`).join('');
+function msgHTML(t, id) { return isSticker(t) ? stkHTML(Number(t.slice(4)), Number(t.slice(4)) < STK_CAP_FROM || !!STK[Number(t.slice(4)) - 1].noCapPlay, !stkFresh(id)) : esc(t); }
+$('#stkPop').innerHTML = STK_ORDER.map((n) => `<button data-stk="${n}" aria-label="${STK[n - 1].cap || STK[n - 1].alt}">${stkHTML(n)}</button>`).join('');
 $('#btnStk').onclick = (e) => { e.stopPropagation(); $('#stkPop').classList.toggle('on'); };
 $('#stkPop').onclick = (e) => {
   const b = e.target.closest('button[data-stk]'); if (!b || !session) return;
@@ -2425,7 +2429,7 @@ $('#tstModal').onclick = (e) => { if (e.target.id === 'tstModal') $('#tstModal')
 $('#rulesModal').onclick = (e) => { if (e.target.id === 'rulesModal') $('#rulesModal').classList.remove('on'); };
 
 // ---------- แชทในล็อบบี้ ----------
-$('#lbStkPop').innerHTML = EMOJI.map((e) => `<button class="lbe">${e}</button>`).join('') + STK.map((d, i) => `<button data-stk="${i + 1}" aria-label="${d.cap || d.alt}">${stkHTML(i + 1)}</button>`).join('');
+$('#lbStkPop').innerHTML = EMOJI.map((e) => `<button class="lbe">${e}</button>`).join('') + STK_ORDER.map((n) => `<button data-stk="${n}" aria-label="${STK[n - 1].cap || STK[n - 1].alt}">${stkHTML(n)}</button>`).join('');
 $('#lbBtnStk').onclick = (e) => { e.stopPropagation(); $('#lbStkPop').classList.toggle('on'); };
 $('#lbStkPop').onclick = (e) => {
   const b = e.target.closest('button'); if (!b || !session) return;
@@ -2728,7 +2732,11 @@ function chartSVG(s, colors) {
   g += `<text transform="translate(11 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle" fill="#8db5a2" font-size="11">จำนวนชิป</text>`;
   c.ids.forEach((id, i) => {
     let d = '', last = null;
-    pts.forEach((p) => {
+    // ผู้เล่นที่ตกรอบ (ชิป 0 ค้างจนจบ): ตัดเส้นให้จบที่จุดที่ชิปหมดครั้งสุดท้าย ไม่ลากยาวเป็นเส้น 0
+    let lastPos = -1; pts.forEach((p, k) => { if (p[i + 1] != null && p[i + 1] > 0) lastPos = k; });
+    const endAt = lastPos >= 0 && lastPos + 1 < pts.length && pts[lastPos + 1][i + 1] === 0 ? lastPos + 1 : (lastPos >= 0 ? lastPos : pts.length - 1);
+    pts.forEach((p, k) => {
+      if (lastPos >= 0 && k > endAt) return;
       const v = p[i + 1];
       if (v == null) { last = null; return; }
       d += (last == null ? 'M' : 'L') + X(p[0]).toFixed(1) + ' ' + Y(v).toFixed(1) + ' ';
