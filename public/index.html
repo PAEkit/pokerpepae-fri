@@ -2626,6 +2626,7 @@ const NAME_ALIASES = [
   { to: 'Ninews', re: /^[^a-z0-9ก-๙]*(ninews?|y[ae]nta4)[^a-z0-9ก-๙]*$/i }, // Ninew / Ninews / Yanta4 (Yenta4)
   { to: 'Bass', re: /^[^a-z0-9ก-๙]*(น[\u0E30-\u0E4E]*ตก|ลาบเลือด|บาส|ซวยทั้งวัน|bass)[^a-z0-9ก-๙]*$/i }, // น้ำตก / ลาบเลือด / บาส / ซวยทั้งวัน / Bass
   { to: 'PepaeS', re: /^[^a-z0-9ก-๙]*pepaes\s*pc[^a-z0-9ก-๙]*$/i }, // PepaeS PC = PepaeS
+  { to: 'อำพล', re: /พล/ }, // อำพลบริการ / น้องพล / ชื่อไหนก็ตามที่มีคำว่า "พล" = อำพล
   { to: 'ICEWIN', re: /^[^a-z0-9ก-๙]*(icewin|win|news)[^a-z0-9ก-๙]*$/i }, // ตรงชื่อทั้งคำเท่านั้น (ไม่รวม Winner ฯลฯ)
 ];
 function baseName(n) {
