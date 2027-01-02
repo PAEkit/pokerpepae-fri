@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { Room, UserError } = require('./lib/game');
 const { Store } = require('./lib/store');
 const store = new Store();
@@ -62,8 +63,15 @@ function send(client, room) {
 
 // ---------- HTTP ----------
 function json(res, code, obj) {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify(obj));
+  const body = Buffer.from(JSON.stringify(obj));
+  const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Accept-Encoding' };
+  if (res.acceptGz && body.length > 1024) { // บีบอัด JSON ก้อนใหญ่ (เช่นประวัติทัวร์/แชท) ประหยัดแบนด์วิดท์
+    const z = zlib.gzipSync(body);
+    res.writeHead(code, { ...h, 'Content-Encoding': 'gzip', 'Content-Length': z.length });
+    return res.end(z);
+  }
+  res.writeHead(code, h);
+  res.end(body);
 }
 
 function readBody(req, limit = 10000) {
@@ -148,7 +156,11 @@ async function handleApi(req, res, url) {
 
   // รายการห้องที่ออนไลน์อยู่ (ไม่รวมห้องส่วนตัว และห้องที่ไม่มีผู้เล่นออนไลน์)
   // ประวัติทัวร์นาเมนต์สาธารณะ: ใครก็ดูได้ ไม่ต้องเป็นผู้เข้าแข่งขัน
-  if (req.method === 'GET' && route === '/api/tours') return json(res, 200, { ok: true, tours: store.list() });
+  if (req.method === 'GET' && route === '/api/tours') {
+    // ?keys=1 = ส่งเฉพาะรหัส+เวลาเริ่ม (ใช้ตอนเปิดเว็บเพื่อเช็กว่าต้องอัปโหลดอะไร) ไม่ส่งกราฟ/ผลเต็มทุกแมตช์ทุกครั้งที่เปิดหน้า
+    if (url.searchParams.get('keys')) return json(res, 200, { ok: true, tours: store.list().map((r) => ({ code: r.code, startedAt: r.startedAt })) });
+    return json(res, 200, { ok: true, tours: store.list() });
+  }
   if (req.method === 'GET' && route === '/api/tour') {
     const rec = store.get(url.searchParams.get('code'), url.searchParams.get('startedAt'));
     if (!rec) return json(res, 404, { ok: false, error: 'ไม่พบ' });
@@ -280,27 +292,50 @@ async function handleApi(req, res, url) {
   json(res, 200, { ok: true });
 }
 
+// ลดแบนด์วิดท์ (Render คิดเงินส่วนเกินตาม GB): ETag + 304, แคชไฟล์สื่อ 1 วัน, บีบอัด gzip ไฟล์ข้อความ (index.html ฯลฯ)
+const GZ_EXT = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt']);
+const gzCache = new Map(); // file -> { etag, buf }
 function serveStatic(req, res, url) {
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/') rel = '/index.html';
   const file = path.normalize(path.join(PUBLIC, rel));
   if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
-  fs.readFile(file, (err, buf) => {
-    if (err) {
+  fs.stat(file, (e0, st) => {
+    if (e0 || !st.isFile()) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('ไม่พบหน้านี้');
     }
     const ext = path.extname(file);
-    res.writeHead(200, {
+    const etag = `W/"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400',
+      ETag: etag,
+      'Last-Modified': st.mtime.toUTCString(),
+      Vary: 'Accept-Encoding',
+    };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+    const wantGz = GZ_EXT.has(ext) && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+    fs.readFile(file, (err, buf) => {
+      if (err) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('ไม่พบหน้านี้');
+      }
+      if (wantGz) {
+        let c = gzCache.get(file);
+        if (!c || c.etag !== etag) { c = { etag, buf: zlib.gzipSync(buf, { level: 9 }) }; gzCache.set(file, c); }
+        res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': c.buf.length });
+        return res.end(c.buf);
+      }
+      res.writeHead(200, { ...headers, 'Content-Length': buf.length });
+      res.end(buf);
     });
-    res.end(buf);
   });
 }
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  res.acceptGz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
   try {
     if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
     else serveStatic(req, res, url);

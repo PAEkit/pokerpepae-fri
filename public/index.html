@@ -2598,7 +2598,7 @@ const tourKey = (r) => r.code + ':' + r.startedAt;
 async function syncTours() {
   try {
     const local = loadHist(); if (!local.length) return;
-    const d = await (await fetch('/api/tours')).json();
+    const d = await (await fetch('/api/tours?keys=1')).json(); // เฉพาะรหัส ไม่โหลดผลเต็มทุกแมตช์
     const srv = new Set((d.tours || []).map(tourKey));
     const up = local.filter((r) => !srv.has(tourKey(r))).slice(0, 60).map((r) => { const c = { ...r }; delete c.myName; delete c.savedAt; return c; });
     await pushTours(up);
