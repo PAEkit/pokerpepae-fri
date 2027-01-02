@@ -2712,9 +2712,13 @@ async function showWeek() {
   renderWeek(local, weekOf(Date.now()));
   try {
     const d = await (await fetch('/api/tours')).json();
+    // ตารางรวม WEEK: ถ้าแมตช์เดียวกันมีทั้งในเครื่องและบนเซิร์ฟเวอร์ ใช้ของเซิร์ฟเวอร์ (ฐานข้อมูลคือข้อมูลจริง ถ้ามีการแก้ผลย้อนหลังจะได้ตรงกันทุกเครื่อง)
+    const srvMap = new Map((d.tours || []).map((r) => [tourKey(r), r]));
+    const merged = local.map((r) => srvMap.get(tourKey(r)) || r);
     const seen = new Set(local.map(tourKey));
     const extra = (d.tours || []).filter((r) => !seen.has(tourKey(r)));
-    if (extra.length && $('#resModal').classList.contains('on') && $('#resBox').querySelector('.wktab')) renderWeek([...local, ...extra], weekOf(Date.now()));
+    const changed = local.some((r) => srvMap.has(tourKey(r)) && JSON.stringify((srvMap.get(tourKey(r)).rows || []).map((x) => [x.id, x.prize, x.bounty, x.kills, x.place])) !== JSON.stringify((r.rows || []).map((x) => [x.id, x.prize, x.bounty, x.kills, x.place])));
+    if ((extra.length || changed) && $('#resModal').classList.contains('on') && $('#resBox').querySelector('.wktab')) renderWeek([...merged, ...extra], weekOf(Date.now()));
   } catch (e) { /* ออฟไลน์ ใช้เฉพาะที่เก็บในเครื่อง */ }
 }
 $('#btnWeek').onclick = showWeek;

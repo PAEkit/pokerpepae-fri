@@ -189,7 +189,7 @@ async function handleApi(req, res, url) {
     return json(res, 200, { iceServers });
   }
 
-  if (req.method === 'GET' && route === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size });
+  if (req.method === 'GET' && route === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size, traffic: trafficReport() });
 
   if (req.method !== 'POST') throw new UserError('ไม่พบหน้านี้', 404);
   const body = await readBody(req, route === '/api/tours/sync' ? 600000 : 10000); // ผลทัวร์พร้อมกราฟชิปใหญ่กว่า 10KB
@@ -333,8 +333,35 @@ function serveStatic(req, res, url) {
   });
 }
 
+// ตัวนับข้อมูลที่ส่งออก (ไว้ดูว่าแบนด์วิดท์ไปหมดกับอะไร) — ดูที่ /api/health · นับเฉพาะตัวข้อมูล ไม่รวมส่วนหัว · เริ่มนับใหม่เมื่อเซิร์ฟเวอร์รีสตาร์ท
+const traffic = { since: Date.now(), bytes: new Map(), reqs: new Map() };
+function trafficCat(url) {
+  const p = url.pathname;
+  if (p === '/api/events') return 'สตรีมสถานะเกมสด (SSE)';
+  if (p.startsWith('/api/')) return 'API ' + p;
+  const ext = path.extname(p).toLowerCase();
+  if (['.png', '.webp', '.jpg', '.jpeg', '.gif', '.svg'].includes(ext)) return 'ไฟล์รูป (สติกเกอร์ ฯลฯ)';
+  if (['.mp3', '.wav', '.ogg', '.m4a'].includes(ext)) return 'ไฟล์เสียง';
+  return 'ไฟล์หน้าเว็บอื่นๆ (html/js)';
+}
+function trafficWrap(req, res, url) {
+  const cat = trafficCat(url);
+  traffic.reqs.set(cat, (traffic.reqs.get(cat) || 0) + (cat.startsWith('สตรีม') ? 0 : 1));
+  const add = (c) => { if (c && (typeof c === 'string' || Buffer.isBuffer(c))) traffic.bytes.set(cat, (traffic.bytes.get(cat) || 0) + Buffer.byteLength(c)); };
+  const w = res.write.bind(res), e = res.end.bind(res);
+  res.write = (c, ...a) => { add(c); return w(c, ...a); };
+  res.end = (c, ...a) => { add(c); return e(c, ...a); };
+}
+function trafficReport() {
+  const rows = [...traffic.bytes.entries()].sort((a, b) => b[1] - a[1]);
+  const total = rows.reduce((t, r) => t + r[1], 0);
+  return { sinceHours: +((Date.now() - traffic.since) / 3600000).toFixed(2), totalMB: +(total / 1048576).toFixed(2),
+    rows: rows.map(([name, b]) => ({ name, MB: +(b / 1048576).toFixed(2), pct: total ? Math.round((b / total) * 100) : 0, requests: traffic.reqs.get(name) || 0 })) };
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  trafficWrap(req, res, url);
   res.acceptGz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
   try {
     if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);

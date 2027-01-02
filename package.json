@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/engine.test.js && node test/server.test.js && node test/store-db.test.js && node test/join-dedupe.test.js && node test/sync-size.test.js && node test/rebuy-decision.test.js && node test/leave-allin.test.js"
+    "test": "node test/engine.test.js && node test/server.test.js && node test/store-db.test.js && node test/join-dedupe.test.js && node test/sync-size.test.js && node test/rebuy-decision.test.js && node test/leave-allin.test.js && node test/patch-rpqa.test.js"
   },
   "engines": {
     "node": ">=18"
