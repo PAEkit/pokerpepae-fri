@@ -124,6 +124,9 @@ function sse(code, token) {
   await cl[0].until((s) => s.players.find((p) => p.name === 'Fri 2').connected === false);
   const rejoin = await post('join', { code, name: 'ignored', token: toks[2] });
   assert.strictEqual(rejoin.body.token, toks[2], 'กลับเข้าห้องด้วย token เดิมต้องได้ที่นั่งเดิม');
+  for (let i = 0; i < 60; i++) await post('chat', { code, token: toks[1], text: 'm' + i }); // เกิน 40/20 ข้อความ ต้องยังดึงประวัติได้ครบ
+  const lg = await (await fetch(base + '/api/chatlog?code=' + code + '&token=' + toks[1])).json();
+  assert.strictEqual(lg.chat.length, 61, 'ประวัติแชทเต็ม ไม่ถูกตัด');
   console.log('✓ chat, disconnect flag, rejoin');
 
   // ---------- รายการห้องออนไลน์ ----------

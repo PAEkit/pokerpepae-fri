@@ -942,6 +942,28 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600);
 }
+// ประวัติแชทเต็ม: state ส่งมาแค่ 20 ล่าสุด → เก็บสะสมฝั่งเครื่อง + ดึงประวัติทั้งหมดจากเซิร์ฟเวอร์ตอนเปิดหน้าต่างแชท
+let chatHist = null, chatHistLoaded = false;
+function chatList(s) {
+  const cur = s.chat || [];
+  if (!chatHist) chatHist = cur.slice();
+  else { const last = chatHist.length ? chatHist[chatHist.length - 1].id : 0; for (const m of cur) if (m.id > last) chatHist.push(m); }
+  return chatHist;
+}
+async function loadChatHist() {
+  if (chatHistLoaded || !session) return;
+  chatHistLoaded = true;
+  try {
+    const r = await fetch('/api/chatlog?code=' + encodeURIComponent(session.code) + '&token=' + encodeURIComponent(session.token));
+    const d = await r.json();
+    if (d && d.ok && Array.isArray(d.chat)) {
+      const last = d.chat.length ? d.chat[d.chat.length - 1].id : 0;
+      const extra = (chatHist || []).filter((m) => m.id > last);
+      chatHist = d.chat.concat(extra);
+      if (drawerTab === 'chat' && $('#drawer').classList.contains('on')) renderDrawer();
+    }
+  } catch (e) { chatHistLoaded = false; }
+}
 async function api(path, body) {
   let r;
   try {
@@ -1121,7 +1143,7 @@ $('#joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#b
 
 function startSession(d) {
   leaveVoice(true);
-  session = { code: d.code, token: d.token };
+  session = { code: d.code, token: d.token }; chatHist = null; chatHistLoaded = false;
   ls('pp_session', JSON.stringify(session));
   history.replaceState(null, '', location.pathname);
   state = null; lastChatId = null; bubbles = {}; lastHandNo = -1; lastBoardKey = ''; lastBoardLen = 0; fxKey = '';
@@ -1129,6 +1151,7 @@ function startSession(d) {
   joinVoice('talk'); // เข้าห้องปุ๊บ เปิดไมค์พูดคุยอัตโนมัติ
 }
 function dropSession(msg) {
+  chatHist = null; chatHistLoaded = false;
   leaveVoice(true);
   if (es) es.close(); es = null;
   session = null; state = null;
@@ -1464,7 +1487,7 @@ function renderLobby() {
     (me.isHost && !s.tourney ? `<li><button class="b sm green full" id="lbAddBot"${s.players.length >= 9 ? ' disabled' : ''}>🤖 เพิ่มบอท</button></li>` : '');
   $('#lbInfo').textContent = (s.settings.game === 'omaha' ? '♠ OMAHA · ' : '') + (s.tourney ? (s.tourney.freezeout ? `🔥 Freezeout · บายอิน ${fmt(s.tourney.buyIn)}฿ · ` : `🏆 ทัวร์นาเมนต์ · บายอิน ${fmt(s.tourney.buyIn)}฿ · `) : '') + `ชิปเริ่มต้น ${fmt(s.settings.startChips)} · บลายด์ ${s.settings.sb}/${s.settings.bb}` + (s.tourney ? ` (x2 ทุก ${s.tourney.every} ตา)` : '') + ' · ' + (s.settings.turnTime ? `${s.settings.turnTime} วินาที/ตา` : 'ไม่จำกัดเวลา');
   { const c = $('#lbChat'), stick = c.scrollTop + c.clientHeight >= c.scrollHeight - 40;
-    c.innerHTML = s.chat.length ? s.chat.map((m) => `<div class="m"><b>${esc(m.name)}</b> ${msgHTML(m.text, m.id)}</div>`).join('') : '<p class="hint">ยังไม่มีข้อความ ทักทายเพื่อนๆ ได้เลย</p>';
+    c.innerHTML = chatList(s).length ? chatList(s).map((m) => `<div class="m"><b>${esc(m.name)}</b> ${msgHTML(m.text, m.id)}</div>`).join('') : '<p class="hint">ยังไม่มีข้อความ ทักทายเพื่อนๆ ได้เลย</p>';
     if (stick) c.scrollTop = c.scrollHeight; }
   { const lv = $('#lbVoice');
     lv.innerHTML = (voice.mode === 'talk' ? `<button class="b ${voice.muted ? 'ghost' : 'green'} full" id="lbMute" style="margin-bottom:8px">${voice.muted ? '🔇 ไมค์ปิดอยู่ (กดเพื่อเปิด)' : '🎤 ไมค์เปิดอยู่ (กดเพื่อปิด)'}</button>` : '') + voiceBoxHTML(s);
@@ -2804,7 +2827,7 @@ function renderDrawer() {
   const prevTop = body.scrollTop;
   const stick = body.scrollTop + body.clientHeight >= body.scrollHeight - 40;
   if (drawerTab === 'chat') {
-    body.innerHTML = '<div class="chatl">' + (s.chat.length ? s.chat.map((m) => `<div class="m"><b>${esc(m.name)}</b> ${msgHTML(m.text, m.id)}</div>`).join('') : '<p class="hint">ยังไม่มีข้อความ ลองส่งอิโมจิหรือสติกเกอร์ดูสิ</p>') + '</div>';
+    body.innerHTML = '<div class="chatl">' + (chatList(s).length ? chatList(s).map((m) => `<div class="m"><b>${esc(m.name)}</b> ${msgHTML(m.text, m.id)}</div>`).join('') : '<p class="hint">ยังไม่มีข้อความ ลองส่งอิโมจิหรือสติกเกอร์ดูสิ</p>') + '</div>';
   } else if (drawerTab === 'log') {
     const cards = (s.hands || []).slice().reverse().map(handCardHTML).join('');
     body.innerHTML = (cards ? '<div class="hcards">' + cards + '</div>' : '') + '<div class="logl">' + s.log.slice().reverse().map((l) => `<p>${esc(l)}</p>`).join('') + '</div>';
@@ -2841,6 +2864,7 @@ function renderDrawer() {
   if (drawerTab === 'chat') body.scrollTop = (drawerFresh || stick) ? body.scrollHeight : prevTop; // อ่านย้อนหลังอยู่ -> คงตำแหน่งเดิม
   else if (!drawerFresh) body.scrollTop = prevTop;
   drawerFresh = false;
+  if (drawerTab === 'chat') loadChatHist();
 }
 
 // ---------- ห้องเสียง (WebRTC เชื่อมตรงระหว่างเครื่อง เซิร์ฟเวอร์ส่งต่อแค่สัญญาณจับคู่) ----------
@@ -3298,7 +3322,7 @@ function bgmKick(t) {
 const curTrack = () => (window.BGM_TRACKS || []).find((x) => x.id === snd.track) || (window.BGM_TRACKS || [])[0];
 const BGM_H = { note: bgmNote, hat: bgmHat, kick: bgmKick, mtof, state: {} };
 window.ppXmasMusic = (v) => { snd.track = v ? 'xmas' : 'music'; snd.step = 0; BGM_H.state = {}; saveSnd(); stopBgm(); if (voice.ctx) applySnd(); };
-try { localStorage.setItem('pp_xmas', '1'); } catch (e) { /* ไม่เป็นไร */ } snd.track = 'xmas'; // ทุกครั้งที่เปิดเกม ทุกคนเริ่มที่ธีมคริสมาสต์ (Add-on เช่น หิมะ/แมว คงตามที่ตั้งไว้)
+try { if (localStorage.getItem('pp_theme_v') !== '2') { localStorage.setItem('pp_theme_v', '2'); localStorage.setItem('pp_xmas', '0'); snd.track = 'music'; saveSnd(); } } catch (e) { /* ไม่เป็นไร */ } // รีเซ็ตทุกคนกลับธีมปกติ "ครั้งเดียว" หลังจากนั้นใครเลือกธีมคริสมาสต์เองก็คงไว้ตามที่ตั้ง (Add-on หิมะ/แมว คงตามเดิม)
 function bgmStep(step, t) { const tr = curTrack(); if (tr) tr.step(step, t, BGM_H); }
 function startBgm() {
   const tr0 = curTrack();
@@ -3456,7 +3480,7 @@ $('#sndModal').onclick = (e) => { if (e.target.id === 'sndModal') $('#sndModal')
 <script>
 // 🎄 ธีมคริสมาสต์: หมวกซานต้า · ต้นคริสมาสต์แทนดอกโพธิ์ดำ · ไฟประดับ · เพลง Jingle Bells · หิมะ
 (function () {
-  const get = () => { try { return localStorage.getItem('pp_xmas') !== '0'; } catch (e) { return true; } };
+  const get = () => { try { return localStorage.getItem('pp_xmas') === '1'; } catch (e) { return false; } };
   window.ppXmasOn = get;
   window.ppXmas = (v) => {
     try { localStorage.setItem('pp_xmas', v ? '1' : '0'); } catch (e) { /* ไม่เป็นไร */ }

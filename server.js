@@ -134,6 +134,12 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true });
   }
 
+  if (req.method === 'GET' && route === '/api/chatlog') { // ประวัติแชททั้งหมดของห้อง (ผู้เล่น/ผู้ชม)
+    const ctx = lookup(url.searchParams.get('code'), url.searchParams.get('token'));
+    needMember(ctx);
+    return json(res, 200, { ok: true, chat: ctx.room.chat });
+  }
+
   if (req.method === 'GET' && route === '/api/handlog') {
     const ctx = lookup(url.searchParams.get('code'), url.searchParams.get('token'));
     needMember(ctx);
